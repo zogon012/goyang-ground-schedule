@@ -3,206 +3,303 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>고양시 축구장 예약 현황</title>
+    <title>고양시 축구장 빈 시간</title>
     <style>
         :root {
-            --primary: #0066cc;
-            --primary-focus: #0071e3;
-            --primary-on-dark: #2997ff;
-            --ink: #1d1d1f;
-            --muted: #7a7a7a;
-            --dark-muted: #cccccc;
-            --canvas: #ffffff;
-            --parchment: #f5f5f7;
-            --pearl: #fafafc;
-            --tile-dark: #272729;
-            --black: #000000;
-            --hairline: #e0e0e0;
-            --divider: #f0f0f0;
+            --ink: #111827;
+            --text: #1f2937;
+            --sub: #4b5563;
+            --line: #e5e7eb;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --blue: #1d4ed8;
+            --blue-soft: #eff6ff;
+            --green: #15803d;
+            --green-dark: #166534;
+            --green-soft: #dcfce7;
+            --gray-soft: #f3f4f6;
+            --warn: #92400e;
+            --warn-soft: #fef3c7;
         }
 
         * { box-sizing: border-box; }
-        html { background: var(--parchment); }
+        html { background: var(--bg); }
         body {
             margin: 0;
-            color: var(--ink);
-            background: var(--parchment);
-            font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
             font-size: 17px;
-            font-weight: 400;
-            letter-spacing: -0.374px;
-            line-height: 1.47;
+            line-height: 1.5;
+            word-break: keep-all;
         }
         button { font: inherit; }
-        .global-nav {
-            height: 44px;
-            display: flex;
-            align-items: center;
-            color: #ffffff;
-            background: var(--black);
-        }
-        .nav-inner, .sub-nav-inner, .content-width { width: min(980px, calc(100% - 40px)); margin: 0 auto; }
-        .nav-inner { display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: -0.12px; }
-        .nav-start { display: flex; align-items: center; gap: 14px; }
-        .nav-label { color: #ffffff; text-decoration: none; }
-        .nav-meta { color: #cccccc; }
-        .menu-button { display: grid; width: 32px; height: 32px; place-content: center; gap: 4px; padding: 0; color: #ffffff; background: transparent; border: 0; cursor: pointer; }
-        .menu-button span { display: block; width: 14px; height: 1px; background: currentColor; }
-        .menu-button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 3px; }
-        .sub-nav {
+        h1, h2, h3, p { margin: 0; }
+        [hidden] { display: none !important; }
+
+        .wrap { width: min(760px, calc(100% - 24px)); margin: 0 auto; }
+
+        .top-bar {
             position: sticky;
             top: 0;
             z-index: 10;
-            height: 52px;
-            display: flex;
-            align-items: center;
-            background: rgba(245, 245, 247, 0.82);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-            backdrop-filter: saturate(180%) blur(20px);
+            background: var(--card);
+            border-bottom: 1px solid var(--line);
         }
-        .sub-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-        .sub-nav-title { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 21px; font-weight: 600; letter-spacing: 0.231px; line-height: 1.19; }
+        .top-bar .wrap { display: flex; align-items: center; gap: 10px; height: 56px; }
+        .menu-button {
+            display: grid;
+            place-content: center;
+            gap: 5px;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .menu-button span { display: block; width: 22px; height: 2px; background: var(--ink); border-radius: 2px; }
+        .top-title { flex: 1; color: var(--ink); font-size: 18px; font-weight: 700; }
         .refresh-button {
-            min-height: 44px;
-            padding: 11px 22px;
+            min-height: 40px;
+            padding: 0 16px;
             color: #ffffff;
-            background: var(--primary);
+            background: var(--blue);
             border: 0;
             border-radius: 9999px;
             cursor: pointer;
-            font-size: 17px;
-        }
-        .refresh-button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 3px; }
-        .refresh-button:active { transform: scale(0.95); }
-        .refresh-button:disabled { opacity: 0.55; cursor: wait; }
-        .hero {
-            min-height: 410px;
-            display: grid;
-            place-items: center;
-            padding: 80px 20px;
-            text-align: center;
-            background: var(--canvas);
-        }
-        .hero-copy { max-width: 720px; }
-        h1, h2, h3, p { margin: 0; }
-        h1 {
-            font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-            font-size: clamp(40px, 7vw, 56px);
+            font-size: 15px;
             font-weight: 600;
-            letter-spacing: -0.28px;
-            line-height: 1.07;
         }
-        .hero-date { margin-top: 16px; color: var(--ink); font-size: clamp(21px, 3vw, 28px); font-weight: 400; letter-spacing: 0.196px; line-height: 1.14; }
-        .hero-summary { margin: 16px auto 0; color: var(--muted); max-width: 580px; }
-        .status-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px 16px; margin-top: 28px; color: var(--muted); font-size: 14px; letter-spacing: -0.224px; }
-        .status { color: var(--primary); font-weight: 600; }
-        .status.warning { color: #9a6700; }
-        .status.error { color: #b42318; }
-        .tile { padding: 80px 0; }
-        .tile-dark { color: #ffffff; background: var(--tile-dark); }
-        .tile-parchment { background: var(--parchment); }
-        .section-heading { max-width: 620px; margin: 0 auto 48px; text-align: center; }
-        .section-heading h2 { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: clamp(34px, 5vw, 40px); font-weight: 600; letter-spacing: 0; line-height: 1.1; }
-        .section-heading p { margin-top: 12px; color: var(--dark-muted); }
-        .tile-parchment .section-heading p { color: var(--muted); }
-        .availability { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(255, 255, 255, 0.24); border-left: 1px solid rgba(255, 255, 255, 0.24); }
-        .availability-row { min-height: 150px; padding: 20px; border-right: 1px solid rgba(255, 255, 255, 0.24); border-bottom: 1px solid rgba(255, 255, 255, 0.24); scroll-margin-top: 76px; }
-        .availability-row.current-time { outline: 2px solid var(--primary-on-dark); outline-offset: -2px; }
-        .availability-row:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
-        .availability-time { color: var(--dark-muted); font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: -0.224px; }
-        .availability-fields { margin-top: 10px; font-size: 17px; font-weight: 600; line-height: 1.24; }
-        .field-link { display: inline; padding: 0; color: var(--primary-on-dark); background: transparent; border: 0; cursor: pointer; font: inherit; font-weight: 600; text-align: left; }
-        .field-link + .field-link::before { content: ", "; color: #ffffff; }
-        .field-link:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; border-radius: 2px; }
-        .current-label { display: block; margin-top: 7px; color: var(--primary-on-dark); font-size: 12px; font-weight: 600; letter-spacing: -0.12px; }
-        .field-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-        .field-card { overflow: hidden; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 18px; scroll-margin-top: 76px; }
-        .field-card:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 4px; }
-        .field-card h3 { padding: 24px 24px 18px; font-size: 21px; font-weight: 600; letter-spacing: 0.231px; line-height: 1.19; }
-        .section { padding: 18px 24px 24px; border-top: 1px solid var(--divider); }
-        .section-title { margin-bottom: 10px; color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: -0.224px; line-height: 1.29; }
-        .entry { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; letter-spacing: -0.224px; }
-        .entry + .entry { border-top: 1px solid var(--divider); }
-        .entry-time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .empty { color: var(--muted); font-size: 14px; }
-        .message { width: min(980px, calc(100% - 40px)); margin: 0 auto; padding: 80px 20px; color: var(--muted); text-align: center; }
-        .history-backdrop { position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.32); }
-        .history-menu { position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(380px, 100%); padding: 28px 24px; overflow-y: auto; color: var(--ink); background: var(--canvas); }
-        .history-menu-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-        .history-menu h2 { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.28px; line-height: 1.14; }
-        .close-button { min-width: 44px; min-height: 44px; padding: 0; color: var(--ink); background: var(--pearl); border: 1px solid var(--divider); border-radius: 9999px; cursor: pointer; }
-        .history-menu p { margin-top: 12px; color: var(--muted); font-size: 14px; }
-        .date-picker { width: 100%; height: 44px; margin-top: 28px; padding: 0 14px; color: var(--ink); background: var(--canvas); border: 1px solid var(--hairline); border-radius: 9999px; font: inherit; font-size: 14px; }
-        .date-list { display: grid; gap: 8px; margin-top: 24px; }
-        .date-button { min-height: 44px; padding: 10px 14px; color: var(--ink); background: var(--canvas); border: 1px solid var(--hairline); border-radius: 11px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
-        .date-button.selected { color: var(--primary); border: 2px solid var(--primary-focus); }
-        .date-button:active { transform: scale(0.98); }
-        .no-history { color: var(--muted); font-size: 14px; }
-        footer { padding: 48px 0; color: var(--muted); background: var(--parchment); border-top: 1px solid var(--hairline); font-size: 12px; letter-spacing: -0.12px; }
-        [hidden] { display: none; }
-        @media (max-width: 1068px) { .availability { grid-template-columns: repeat(3, 1fr); } .field-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 734px) { .hero, .tile { padding-top: 48px; padding-bottom: 48px; } .availability { grid-template-columns: repeat(2, 1fr); } .section-heading { margin-bottom: 32px; } }
+        .refresh-button:disabled { opacity: 0.6; cursor: wait; }
+        button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+        main { padding: 16px 0 40px; }
+
+        .now-card {
+            padding: 20px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+        }
+        .now-date { color: var(--sub); font-size: 15px; font-weight: 600; }
+        .now-title { margin-top: 4px; color: var(--ink); font-size: 26px; font-weight: 800; line-height: 1.25; }
+        .now-detail { margin-top: 6px; color: var(--sub); font-size: 16px; }
+        .now-card .tags { margin-top: 14px; }
+        .now-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; color: var(--sub); font-size: 14px; }
+        .stale { padding: 2px 8px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; font-weight: 600; }
+        .today-button {
+            min-height: 40px;
+            margin-top: 14px;
+            padding: 0 16px;
+            color: var(--blue);
+            background: var(--blue-soft);
+            border: 0;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag {
+            min-height: 40px;
+            padding: 0 14px;
+            color: #ffffff;
+            background: var(--green);
+            border: 0;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .tag:active { background: var(--green-dark); }
+
+        .block { margin-top: 28px; }
+        .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .block-head h2 { color: var(--ink); font-size: 20px; font-weight: 800; }
+        .block-head p { color: var(--sub); font-size: 14px; }
+
+        .timeline { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+        .past-toggle {
+            width: 100%;
+            min-height: 44px;
+            color: var(--sub);
+            background: var(--gray-soft);
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .hour-row {
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 12px 16px;
+            border-top: 1px solid var(--line);
+            scroll-margin-top: 72px;
+        }
+        .hour-row:first-child { border-top: 0; }
+        .hour-label { color: var(--ink); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .hour-row.full { background: var(--gray-soft); }
+        .hour-row.full .hour-label { color: var(--sub); }
+        .hour-none { color: var(--sub); font-size: 15px; font-weight: 600; }
+        .hour-row.past { opacity: 0.5; }
+        .hour-row.now { background: var(--blue-soft); box-shadow: inset 5px 0 0 var(--blue); }
+        .now-badge {
+            display: inline-block;
+            margin-top: 2px;
+            padding: 1px 8px;
+            color: #ffffff;
+            background: var(--blue);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .field-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .field-card {
+            padding: 16px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            scroll-margin-top: 72px;
+        }
+        .field-card.highlight { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
+        .field-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .field-card h3 { color: var(--ink); font-size: 20px; font-weight: 800; }
+        .field-count { color: var(--green-dark); font-size: 15px; font-weight: 700; }
+        .field-count.zero { color: var(--sub); }
+        .slot {
+            display: grid;
+            grid-template-columns: 112px 72px 1fr;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 0;
+            border-top: 1px solid var(--line);
+            font-size: 16px;
+        }
+        .slot-time { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+        .slot-state { justify-self: start; padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: 700; }
+        .slot.open .slot-state { color: var(--green-dark); background: var(--green-soft); }
+        .slot.booked .slot-state { color: var(--sub); background: var(--gray-soft); }
+        .slot-team { color: var(--text); overflow-wrap: anywhere; }
+
+        .message { padding: 60px 16px; color: var(--sub); text-align: center; }
+
+        .history-backdrop { position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.4); }
+        .history-menu {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 20;
+            width: min(340px, 88%);
+            padding: 20px 16px;
+            overflow-y: auto;
+            background: var(--card);
+        }
+        .history-menu-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .history-menu h2 { color: var(--ink); font-size: 22px; font-weight: 800; }
+        .close-button {
+            min-width: 64px;
+            min-height: 40px;
+            color: var(--ink);
+            background: var(--gray-soft);
+            border: 0;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .history-menu p { margin-top: 8px; color: var(--sub); font-size: 15px; }
+        .date-picker {
+            width: 100%;
+            height: 44px;
+            margin-top: 16px;
+            padding: 0 12px;
+            color: var(--ink);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font: inherit;
+        }
+        .date-list { display: grid; gap: 8px; margin-top: 16px; }
+        .date-button {
+            display: grid;
+            gap: 2px;
+            min-height: 52px;
+            padding: 8px 14px;
+            color: var(--ink);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+        }
+        .date-button.selected { background: var(--blue-soft); border: 2px solid var(--blue); }
+        .date-main { font-size: 17px; font-weight: 700; }
+        .date-sub { color: var(--sub); font-size: 14px; }
+        .no-history { color: var(--sub); font-size: 15px; }
+
+        @media (min-width: 720px) {
+            main { padding-top: 24px; }
+            .now-card { padding: 24px 28px; }
+            .now-title { font-size: 30px; }
+            .field-grid { grid-template-columns: repeat(2, 1fr); }
+        }
         @media (max-width: 480px) {
-            .nav-inner, .sub-nav-inner, .content-width { width: min(100% - 24px, 980px); }
-            .nav-meta { display: none; }
-            .sub-nav-title { font-size: 17px; }
-            .refresh-button { padding: 9px 16px; font-size: 14px; }
-            .hero { min-height: 360px; }
-            .availability, .field-grid { grid-template-columns: 1fr; }
-            .availability-row { min-height: auto; }
+            .hour-row { grid-template-columns: 48px 1fr; gap: 8px; padding: 10px 12px; }
+            .hour-label { font-size: 18px; }
+            .tags { gap: 6px; }
+            .tag { min-height: 36px; padding: 0 12px; font-size: 15px; }
+            .block-head { flex-direction: column; gap: 2px; }
+        }
+        @media (max-width: 380px) {
+            .slot { grid-template-columns: 1fr auto; }
+            .slot-team { grid-column: 1 / -1; }
         }
     </style>
 </head>
 <body>
-    <nav class="global-nav" aria-label="전역 메뉴">
-        <div class="nav-inner">
-            <div class="nav-start">
-                <button class="menu-button" id="menu-button" type="button" aria-controls="history-menu" aria-expanded="false" aria-label="날짜 메뉴 열기"><span></span><span></span><span></span></button>
-                <a class="nav-label" href="/">고양시 생활체육</a>
-            </div>
-            <span class="nav-meta">예약 정보</span>
+    <header class="top-bar">
+        <div class="wrap">
+            <button class="menu-button" id="menu-button" type="button" aria-controls="history-menu" aria-expanded="false" aria-label="날짜 메뉴 열기"><span></span><span></span><span></span></button>
+            <span class="top-title">고양시 축구장 빈 시간</span>
+            <button class="refresh-button" id="refresh-button" type="button">다시 보기</button>
         </div>
-    </nav>
-    <nav class="sub-nav" aria-label="예약 현황 메뉴">
-        <div class="sub-nav-inner">
-            <span class="sub-nav-title">축구장 예약 현황</span>
-            <button class="refresh-button" id="refresh-button" type="button">최신 정보 확인</button>
-        </div>
-    </nav>
+    </header>
 
-    <main>
-        <section class="hero" aria-labelledby="page-title">
-            <div class="hero-copy">
-                <h1 id="page-title">오늘, 이용 가능한 구장</h1>
-                <p class="hero-date" id="date-info">데이터를 확인하는 중입니다.</p>
-                <p class="hero-summary" id="hero-summary">저장된 최신 예약 정보를 표시합니다.</p>
-                <div class="status-row" aria-live="polite">
-                    <span class="status" id="status">수집 데이터 대기 중</span>
-                    <span id="updated-at"></span>
-                    <span id="next-refresh"></span>
-                </div>
-            </div>
-        </section>
-
-        <div class="message" id="message">저장된 예약 정보를 불러오는 중입니다.</div>
+    <main class="wrap">
+        <div class="message" id="message">불러오는 중입니다.</div>
         <div id="content" hidden>
-            <section class="tile tile-dark" aria-labelledby="availability-title">
-                <div class="content-width">
-                    <div class="section-heading">
-                        <h2 id="availability-title">시간대별 빈 구장</h2>
-                        <p>각 시간에 바로 이용 가능한 구장입니다.</p>
-                    </div>
-                    <div class="availability" id="availability"></div>
+            <section class="now-card" aria-live="polite">
+                <p class="now-date" id="now-date"></p>
+                <h1 class="now-title" id="now-title"></h1>
+                <p class="now-detail" id="now-detail" hidden></p>
+                <div class="tags" id="now-tags"></div>
+                <button class="today-button" id="today-button" type="button" hidden>오늘로 돌아가기</button>
+                <div class="now-foot">
+                    <span id="updated-at"></span>
+                    <span class="stale" id="stale" hidden>최신 정보가 아닐 수 있음</span>
                 </div>
             </section>
-            <section class="tile tile-parchment" aria-labelledby="field-title">
-                <div class="content-width">
-                    <div class="section-heading">
-                        <h2 id="field-title">구장별 예약 정보</h2>
-                        <p>빈 시간과 예약된 팀 정보를 함께 확인하세요.</p>
-                    </div>
-                    <div class="field-grid" id="field-grid"></div>
+
+            <section class="block" aria-labelledby="timeline-title">
+                <div class="block-head">
+                    <h2 id="timeline-title">시간별 빈 구장</h2>
+                    <p>구장 이름을 누르면 시간표로 이동</p>
                 </div>
+                <div class="timeline" id="availability"></div>
+            </section>
+
+            <section class="block" aria-labelledby="field-title">
+                <div class="block-head">
+                    <h2 id="field-title">구장별 시간표</h2>
+                </div>
+                <div class="field-grid" id="field-grid"></div>
             </section>
         </div>
     </main>
@@ -213,14 +310,14 @@
             <h2 id="history-menu-title">날짜 선택</h2>
             <button class="close-button" id="close-menu-button" type="button" aria-label="날짜 메뉴 닫기">닫기</button>
         </div>
-        <p>저장된 예약 현황이 있는 날짜를 선택하세요.</p>
+        <p>기록이 있는 날짜만 볼 수 있습니다.</p>
         <input class="date-picker" id="date-picker" type="date" aria-label="날짜 선택">
         <div class="date-list" id="date-list"></div>
     </aside>
 
-    <footer><div class="content-width">고양시 축구장 예약 현황</div></footer>
-
     <script>
+        const OPEN_HOUR = 7;
+        const CLOSE_HOUR = 23;
         const message = document.getElementById('message');
         const content = document.getElementById('content');
         const refreshButton = document.getElementById('refresh-button');
@@ -230,57 +327,232 @@
         const historyBackdrop = document.getElementById('history-backdrop');
         const datePicker = document.getElementById('date-picker');
         const dateList = document.getElementById('date-list');
+        const todayButton = document.getElementById('today-button');
         let isLoading = false;
         let currentData = null;
         let selectedDate = null;
+        let showPast = false;
         let availableDates = new Map();
         const fieldCardByName = new Map();
 
-        function formatDateTime(value) {
-            if (!value) return '수집 시각 없음';
+        function formatClock(value) {
+            if (!value) return '';
             return new Intl.DateTimeFormat('ko-KR', {
-                timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit'
+                timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
             }).format(new Date(value));
         }
 
-        function setStatus(text, type = 'normal') {
-            const element = document.getElementById('status');
-            element.textContent = text;
-            element.className = `status ${type === 'normal' ? '' : type}`;
+        function formatDateLabel(date, weekday) {
+            const [, month, day] = date.split('-').map(Number);
+            return weekday ? `${month}월 ${day}일 ${weekday}요일` : `${month}월 ${day}일`;
         }
 
-        function addTextElement(parent, className, text) {
-            const element = document.createElement('div');
-            element.className = className;
+        function formatSlotTime(value) {
+            const [hour, minute] = value.split(':');
+            return minute === '00' ? `${Number(hour)}시` : `${Number(hour)}시 ${minute}분`;
+        }
+
+        function getKstParts() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', hourCycle: 'h23'
+            }).formatToParts(new Date());
+            const get = (type) => parts.find((part) => part.type === type).value;
+            return { date: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) };
+        }
+
+        function addText(parent, tag, className, text) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
             element.textContent = text;
             parent.appendChild(element);
+            return element;
         }
 
-        function addEntry(parent, left, right) {
-            const entry = document.createElement('div');
-            entry.className = 'entry';
-            const label = document.createElement('span');
-            label.textContent = left;
-            const value = document.createElement('span');
-            value.className = 'entry-time';
-            value.textContent = right;
-            entry.append(label, value);
-            parent.appendChild(entry);
+        function availableAt(fields, hour) {
+            return Object.entries(fields)
+                .filter(([, field]) => field.empty_slots.some((slot) => {
+                    const start = Number(slot.start_time.slice(0, 2));
+                    const end = Number(slot.end_time.slice(0, 2));
+                    return start <= hour && end > hour;
+                }))
+                .map(([name]) => name);
         }
 
-        function getCurrentKstHour() {
-            const parts = new Intl.DateTimeFormat('en-US', {
-                timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23'
-            }).formatToParts(new Date());
-            return Number(parts.find((part) => part.type === 'hour').value);
+        function findNextOpen(fields, fromHour) {
+            for (let hour = Math.max(fromHour, OPEN_HOUR); hour < CLOSE_HOUR; hour += 1) {
+                const names = availableAt(fields, hour);
+                if (names.length) return { hour, names };
+            }
+            return null;
         }
 
-        function getCurrentKstDate() {
-            const parts = new Intl.DateTimeFormat('en-CA', {
-                timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
-            }).formatToParts(new Date());
-            const getPart = (type) => parts.find((part) => part.type === type).value;
-            return `${getPart('year')}-${getPart('month')}-${getPart('day')}`;
+        function renderTags(container, names) {
+            container.replaceChildren();
+            names.forEach((name) => {
+                const tag = addText(container, 'button', 'tag', name);
+                tag.type = 'button';
+                tag.addEventListener('click', () => scrollToField(name));
+            });
+        }
+
+        function isViewingToday() {
+            return currentData && currentData.date === getKstParts().date;
+        }
+
+        function renderNow() {
+            const fields = currentData.fields;
+            const title = document.getElementById('now-title');
+            const detail = document.getElementById('now-detail');
+            const tags = document.getElementById('now-tags');
+            document.getElementById('now-date').textContent = formatDateLabel(currentData.date, currentData.weekday);
+            detail.hidden = true;
+            tags.replaceChildren();
+            todayButton.hidden = true;
+
+            if (!isViewingToday()) {
+                title.textContent = '지난 날짜 기록';
+                const count = Object.values(fields).filter((field) => field.empty_slots.length).length;
+                detail.textContent = `빈 시간이 있던 구장 ${count}곳`;
+                detail.hidden = false;
+                todayButton.hidden = false;
+                return;
+            }
+
+            const hour = getKstParts().hour;
+            if (hour >= CLOSE_HOUR) {
+                title.textContent = '오늘 운영 끝';
+                detail.textContent = `운영 시간은 ${OPEN_HOUR}시부터 ${CLOSE_HOUR}시까지`;
+                detail.hidden = false;
+                return;
+            }
+            if (hour >= OPEN_HOUR) {
+                const names = availableAt(fields, hour);
+                if (names.length) {
+                    title.textContent = `지금 빈 구장 ${names.length}곳`;
+                    renderTags(tags, names);
+                    return;
+                }
+            }
+            const next = findNextOpen(fields, hour < OPEN_HOUR ? OPEN_HOUR : hour + 1);
+            title.textContent = hour < OPEN_HOUR ? '아직 운영 전' : '지금은 빈 구장 없음';
+            if (next) {
+                detail.textContent = `다음 빈 시간은 ${next.hour}시`;
+                renderTags(tags, next.names);
+            } else {
+                detail.textContent = '오늘 남은 빈 시간 없음';
+            }
+            detail.hidden = false;
+        }
+
+        function renderAvailability() {
+            const fields = currentData.fields;
+            const container = document.getElementById('availability');
+            container.replaceChildren();
+            const today = isViewingToday();
+            const currentHour = getKstParts().hour;
+            const pastCount = today ? Math.max(0, Math.min(currentHour, CLOSE_HOUR) - OPEN_HOUR) : 0;
+
+            if (pastCount > 0) {
+                const toggle = addText(container, 'button', 'past-toggle', showPast ? '지난 시간 숨기기' : `지난 시간 ${pastCount}개 보기`);
+                toggle.type = 'button';
+                toggle.setAttribute('aria-expanded', String(showPast));
+                toggle.addEventListener('click', () => {
+                    showPast = !showPast;
+                    renderAvailability();
+                });
+            }
+
+            for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour += 1) {
+                const isPast = today && hour < currentHour;
+                if (isPast && !showPast) continue;
+                const names = availableAt(fields, hour);
+                const row = document.createElement('div');
+                row.className = 'hour-row';
+                row.tabIndex = -1;
+                if (isPast) row.classList.add('past');
+                if (!names.length) row.classList.add('full');
+                const isNow = today && hour === currentHour;
+                if (isNow) row.classList.add('now');
+
+                const label = document.createElement('div');
+                addText(label, 'div', 'hour-label', `${hour}시`);
+                if (isNow) addText(label, 'span', 'now-badge', '지금');
+                row.appendChild(label);
+
+                if (names.length) {
+                    const tags = document.createElement('div');
+                    tags.className = 'tags';
+                    renderTags(tags, names);
+                    row.appendChild(tags);
+                } else {
+                    addText(row, 'div', 'hour-none', '빈 구장 없음');
+                }
+                container.appendChild(row);
+            }
+        }
+
+        function renderFields() {
+            const grid = document.getElementById('field-grid');
+            grid.replaceChildren();
+            fieldCardByName.clear();
+            Object.entries(currentData.fields).forEach(([name, field]) => {
+                const card = document.createElement('article');
+                card.className = 'field-card';
+                card.tabIndex = -1;
+                fieldCardByName.set(name, card);
+
+                const head = document.createElement('div');
+                head.className = 'field-card-head';
+                addText(head, 'h3', '', name);
+                const openCount = field.empty_slots.length;
+                addText(head, 'span', `field-count ${openCount ? '' : 'zero'}`, openCount ? `빈 시간 ${openCount}개` : '빈 시간 없음');
+                card.appendChild(head);
+
+                const slots = [
+                    ...field.empty_slots.map((slot) => ({ ...slot, open: true })),
+                    ...field.booked_matches.map((match) => ({ ...match, open: false }))
+                ].sort((a, b) => a.start_time.localeCompare(b.start_time));
+
+                slots.forEach((slot) => {
+                    const row = document.createElement('div');
+                    row.className = `slot ${slot.open ? 'open' : 'booked'}`;
+                    addText(row, 'span', 'slot-time', `${formatSlotTime(slot.start_time)} ~ ${formatSlotTime(slot.end_time)}`);
+                    addText(row, 'span', 'slot-state', slot.open ? '비어 있음' : '예약됨');
+                    addText(row, 'span', 'slot-team', slot.open ? '' : slot.team_name);
+                    card.appendChild(row);
+                });
+                grid.appendChild(card);
+            });
+        }
+
+        function render(shouldFocusCurrentTime) {
+            const metadata = currentData.metadata || {};
+            const clock = formatClock(metadata.fetched_at);
+            document.getElementById('updated-at').textContent = clock ? `${clock} 기준` : '';
+            document.getElementById('stale').hidden = !metadata.is_stale;
+            renderNow();
+            renderAvailability();
+            renderFields();
+            message.hidden = true;
+            content.hidden = false;
+            if (shouldFocusCurrentTime) window.setTimeout(focusCurrentTime, 50);
+        }
+
+        function focusCurrentTime() {
+            const currentRow = document.querySelector('.hour-row.now');
+            if (!currentRow) return;
+            currentRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            currentRow.focus({ preventScroll: true });
+        }
+
+        function scrollToField(fieldName) {
+            const card = fieldCardByName.get(fieldName);
+            if (!card) return;
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            card.classList.add('highlight');
+            window.setTimeout(() => card.focus({ preventScroll: true }), 450);
+            window.setTimeout(() => card.classList.remove('highlight'), 2000);
         }
 
         function openMenu() {
@@ -297,170 +569,71 @@
             menuButton.focus();
         }
 
+        function addDateButton(mainText, subText, isSelected, onClick) {
+            const button = document.createElement('button');
+            button.className = `date-button ${isSelected ? 'selected' : ''}`;
+            button.type = 'button';
+            addText(button, 'span', 'date-main', mainText);
+            if (subText) addText(button, 'span', 'date-sub', subText);
+            button.addEventListener('click', onClick);
+            dateList.appendChild(button);
+        }
+
         function renderAvailableDates(dates) {
             availableDates = new Map(dates.map((item) => [item.date, item]));
             dateList.replaceChildren();
-            const todayButton = document.createElement('button');
-            todayButton.className = `date-button ${selectedDate === null ? 'selected' : ''}`;
-            todayButton.type = 'button';
-            todayButton.textContent = '오늘 보기';
-            todayButton.addEventListener('click', () => selectDate(null));
-            dateList.appendChild(todayButton);
-
+            addDateButton('오늘', '', selectedDate === null, () => selectDate(null));
             if (!dates.length) {
-                addTextElement(dateList, 'no-history', '저장된 날짜 데이터가 없습니다.');
+                addText(dateList, 'p', 'no-history', '기록이 있는 날짜가 없습니다.');
                 return;
             }
             dates.forEach((item) => {
-                const button = document.createElement('button');
-                button.className = `date-button ${selectedDate === item.date ? 'selected' : ''}`;
-                button.type = 'button';
-                button.textContent = `${item.date} · 마지막 수집 ${formatDateTime(item.fetched_at)}`;
-                button.addEventListener('click', () => selectDate(item.date));
-                dateList.appendChild(button);
+                const clock = formatClock(item.fetched_at);
+                addDateButton(formatDateLabel(item.date), clock ? `${clock} 기준` : '', selectedDate === item.date, () => selectDate(item.date));
             });
         }
 
         async function loadAvailableDates() {
             try {
                 const response = await fetch('/available-dates');
-                if (!response.ok) throw new Error('날짜 목록을 불러올 수 없습니다.');
+                if (!response.ok) throw new Error('date list unavailable');
                 renderAvailableDates((await response.json()).dates);
             } catch (error) {
                 dateList.replaceChildren();
-                addTextElement(dateList, 'no-history', '날짜 목록을 불러오지 못했습니다.');
+                addText(dateList, 'p', 'no-history', '날짜 목록을 불러오지 못했습니다.');
             }
         }
 
         function selectDate(date) {
             selectedDate = date;
-            datePicker.value = date || getCurrentKstDate();
-            closeMenu();
+            showPast = false;
+            datePicker.value = date || getKstParts().date;
+            if (!historyMenu.hidden) closeMenu();
+            content.hidden = true;
             loadData(true);
-        }
-
-        function scrollToField(fieldName) {
-            const fieldCard = fieldCardByName.get(fieldName);
-            if (!fieldCard) return;
-            fieldCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            window.setTimeout(() => fieldCard.focus({ preventScroll: true }), 450);
-        }
-
-        function focusCurrentTime() {
-            const currentRow = document.querySelector('.availability-row.current-time');
-            if (!currentRow) return;
-            currentRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            window.setTimeout(() => currentRow.focus({ preventScroll: true }), 450);
-        }
-
-        function renderAvailability(fields) {
-            const container = document.getElementById('availability');
-            container.replaceChildren();
-            const currentHour = getCurrentKstHour();
-            for (let hour = 7; hour < 23; hour += 1) {
-                const available = Object.entries(fields)
-                    .filter(([, field]) => field.empty_slots.some((slot) => {
-                        const start = Number(slot.start_time.slice(0, 2));
-                        const end = Number(slot.end_time.slice(0, 2));
-                        return start <= hour && end > hour;
-                    }))
-                    .map(([name]) => name);
-                const row = document.createElement('div');
-                row.className = 'availability-row';
-                row.tabIndex = -1;
-                if (hour === currentHour) row.classList.add('current-time');
-                addTextElement(row, 'availability-time', `${String(hour).padStart(2, '0')}:00 - ${String(hour + 1).padStart(2, '0')}:00`);
-                if (hour === currentHour) addTextElement(row, 'current-label', '현재 시간대');
-                const names = document.createElement('div');
-                names.className = 'availability-fields';
-                if (available.length) {
-                    available.forEach((fieldName) => {
-                        const link = document.createElement('button');
-                        link.className = 'field-link';
-                        link.type = 'button';
-                        link.textContent = fieldName;
-                        link.addEventListener('click', () => scrollToField(fieldName));
-                        names.appendChild(link);
-                    });
-                } else {
-                    names.textContent = '예약 가능한 구장 없음';
-                }
-                row.appendChild(names);
-                container.appendChild(row);
-            }
-        }
-
-        function createSection(title) {
-            const section = document.createElement('div');
-            section.className = 'section';
-            addTextElement(section, 'section-title', title);
-            return section;
-        }
-
-        function renderFields(fields) {
-            const grid = document.getElementById('field-grid');
-            grid.replaceChildren();
-            fieldCardByName.clear();
-            Object.entries(fields).forEach(([name, field]) => {
-                const card = document.createElement('article');
-                card.className = 'field-card';
-                card.tabIndex = -1;
-                fieldCardByName.set(name, card);
-                const title = document.createElement('h3');
-                title.textContent = name;
-
-                const emptySection = createSection('빈 시간');
-                if (field.empty_slots.length) {
-                    field.empty_slots.forEach((slot) => addEntry(emptySection, '이용 가능', `${slot.start_time} - ${slot.end_time}`));
-                } else {
-                    addTextElement(emptySection, 'empty', '빈 시간이 없습니다.');
-                }
-
-                const bookedSection = createSection('예약');
-                if (field.booked_matches.length) {
-                    field.booked_matches.forEach((match) => addEntry(bookedSection, match.team_name, `${match.start_time} - ${match.end_time}`));
-                } else {
-                    addTextElement(bookedSection, 'empty', '예약이 없습니다.');
-                }
-                card.append(title, emptySection, bookedSection);
-                grid.appendChild(card);
-            });
-        }
-
-        function render(data, shouldFocusCurrentTime) {
-            currentData = data;
-            const metadata = data.metadata;
-            document.getElementById('date-info').textContent = `${data.date} ${data.weekday}요일 기준`;
-            document.getElementById('hero-summary').textContent = `${Object.keys(data.fields).length}개 구장의 최신 예약 정보를 표시합니다.`;
-            document.getElementById('updated-at').textContent = `마지막 수집 ${formatDateTime(metadata.fetched_at)}`;
-            document.getElementById('next-refresh').textContent = metadata.next_refresh_at ? `다음 확인 예정 ${formatDateTime(metadata.next_refresh_at)}` : '';
-            setStatus(metadata.is_stale ? '이전 수집 데이터 표시 중' : '최신 수집 데이터', metadata.is_stale ? 'warning' : 'normal');
-            renderAvailability(data.fields);
-            renderFields(data.fields);
-            message.hidden = true;
-            content.hidden = false;
-            if (shouldFocusCurrentTime) window.setTimeout(focusCurrentTime, 50);
         }
 
         async function loadData(showPending = true) {
             if (isLoading) return;
             isLoading = true;
             refreshButton.disabled = true;
-            if (showPending && content.hidden) message.textContent = '저장된 예약 정보를 불러오는 중입니다.';
+            if (showPending && content.hidden) {
+                message.hidden = false;
+                message.textContent = '불러오는 중입니다.';
+            }
             try {
                 const url = selectedDate ? `/schedule?date=${encodeURIComponent(selectedDate)}` : '/today';
                 const response = await fetch(url);
-                if (!response.ok) throw new Error('데이터 준비 중');
-                const data = await response.json();
-                const shouldFocusCurrentTime = content.hidden && data.date === getCurrentKstDate();
-                render(data, shouldFocusCurrentTime);
+                if (!response.ok) throw new Error('schedule unavailable');
+                const shouldFocusCurrentTime = content.hidden;
+                currentData = await response.json();
+                render(shouldFocusCurrentTime && isViewingToday());
                 loadAvailableDates();
             } catch (error) {
                 if (content.hidden) {
                     message.hidden = false;
-                    message.textContent = '수집된 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.';
+                    message.textContent = '아직 정보가 없습니다. 잠시 후 다시 확인해 주세요.';
                 }
-                setStatus('데이터 확인 대기 중', 'warning');
             } finally {
                 isLoading = false;
                 refreshButton.disabled = false;
@@ -468,22 +641,20 @@
         }
 
         refreshButton.addEventListener('click', () => loadData(false));
+        todayButton.addEventListener('click', () => selectDate(null));
         menuButton.addEventListener('click', openMenu);
         closeMenuButton.addEventListener('click', closeMenu);
         historyBackdrop.addEventListener('click', closeMenu);
         datePicker.addEventListener('change', () => {
             if (availableDates.has(datePicker.value)) selectDate(datePicker.value);
-            else setStatus('저장된 데이터가 없는 날짜입니다.', 'warning');
+            else if (datePicker.value === getKstParts().date) selectDate(null);
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !historyMenu.hidden) closeMenu();
         });
+
         loadData();
-        loadAvailableDates();
         window.setInterval(() => loadData(false), 60000);
-        window.setInterval(() => {
-            if (currentData) renderAvailability(currentData.fields);
-        }, 60000);
     </script>
 </body>
 </html>
