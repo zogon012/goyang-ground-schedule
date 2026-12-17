@@ -104,17 +104,31 @@
 
         .tags { display: flex; flex-wrap: wrap; gap: 8px; }
         .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             min-height: 40px;
             padding: 0 14px;
-            color: #ffffff;
-            background: var(--green);
-            border: 0;
+            border: 1px solid transparent;
             border-radius: 9999px;
             cursor: pointer;
             font-size: 16px;
             font-weight: 700;
         }
-        .tag:active { background: var(--green-dark); }
+        .tag-hours { font-weight: 600; font-variant-numeric: tabular-nums; }
+        .tag:active { transform: scale(0.97); }
+        .lv1 { color: #166534; background: #f0fdf4; border-color: #86efac; }
+        .lv2 { color: #166534; background: #dcfce7; border-color: #86efac; }
+        .lv3 { color: #14532d; background: #bbf7d0; }
+        .lv4 { color: #14532d; background: #86efac; }
+        .lv5 { color: #052e16; background: #4ade80; }
+        .lv6 { color: #ffffff; background: #15803d; }
+        .lv7 { color: #ffffff; background: #166534; }
+        .lv8 { color: #ffffff; background: #14532d; }
+
+        .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; color: var(--sub); font-size: 14px; }
+        .legend-scale { display: flex; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; }
+        .legend-scale span { display: grid; place-items: center; width: 30px; height: 26px; font-size: 13px; font-weight: 700; border: 0; border-radius: 0; }
 
         .block { margin-top: 28px; }
         .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
@@ -175,7 +189,7 @@
         .field-count.zero { color: var(--sub); }
         .slot {
             display: grid;
-            grid-template-columns: 112px 72px 1fr;
+            grid-template-columns: 104px auto 1fr;
             gap: 10px;
             align-items: center;
             padding: 10px 0;
@@ -184,7 +198,7 @@
         }
         .slot-time { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
         .slot-state { justify-self: start; padding: 2px 8px; border-radius: 6px; font-size: 14px; font-weight: 700; }
-        .slot.open .slot-state { color: var(--green-dark); background: var(--green-soft); }
+        .slot.open .slot-state { border: 1px solid transparent; }
         .slot.booked .slot-state { color: var(--sub); background: var(--gray-soft); }
         .slot-team { color: var(--text); overflow-wrap: anywhere; }
 
@@ -292,6 +306,10 @@
                     <h2 id="timeline-title">시간별 빈 구장</h2>
                     <p>구장 이름을 누르면 시간표로 이동</p>
                 </div>
+                <div class="legend" aria-hidden="true">
+                    <span>오래 비어 있을수록 진하게</span>
+                    <div class="legend-scale" id="legend-scale"></div>
+                </div>
                 <div class="timeline" id="availability"></div>
             </section>
 
@@ -369,31 +387,66 @@
             return element;
         }
 
+        const MAX_LEVEL = 8;
+
+        function levelClass(hours) {
+            return `lv${Math.min(Math.max(hours, 1), MAX_LEVEL)}`;
+        }
+
+        function isFreeAt(field, hour) {
+            return field.empty_slots.some((slot) => {
+                const start = Number(slot.start_time.slice(0, 2));
+                const end = Number(slot.end_time.slice(0, 2));
+                return start <= hour && end > hour;
+            });
+        }
+
+        function freeHoursFrom(field, hour) {
+            let end = hour;
+            while (end < CLOSE_HOUR && isFreeAt(field, end)) end += 1;
+            return end - hour;
+        }
+
         function availableAt(fields, hour) {
             return Object.entries(fields)
-                .filter(([, field]) => field.empty_slots.some((slot) => {
-                    const start = Number(slot.start_time.slice(0, 2));
-                    const end = Number(slot.end_time.slice(0, 2));
-                    return start <= hour && end > hour;
-                }))
-                .map(([name]) => name);
+                .map(([name, field]) => ({ name, hours: freeHoursFrom(field, hour) }))
+                .filter((item) => item.hours > 0)
+                .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name, 'ko'));
         }
 
         function findNextOpen(fields, fromHour) {
             for (let hour = Math.max(fromHour, OPEN_HOUR); hour < CLOSE_HOUR; hour += 1) {
-                const names = availableAt(fields, hour);
-                if (names.length) return { hour, names };
+                const items = availableAt(fields, hour);
+                if (items.length) return { hour, items };
             }
             return null;
         }
 
-        function renderTags(container, names) {
+        function renderTags(container, items) {
             container.replaceChildren();
-            names.forEach((name) => {
-                const tag = addText(container, 'button', 'tag', name);
+            items.forEach((item) => {
+                const tag = document.createElement('button');
                 tag.type = 'button';
-                tag.addEventListener('click', () => scrollToField(name));
+                tag.className = `tag ${levelClass(item.hours)}`;
+                tag.setAttribute('aria-label', `${item.name} ${item.hours}시간 연속 비어 있음`);
+                addText(tag, 'span', '', item.name);
+                addText(tag, 'span', 'tag-hours', `${item.hours}시간`);
+                tag.addEventListener('click', () => scrollToField(item.name));
+                container.appendChild(tag);
             });
+        }
+
+        function renderLegend() {
+            const scale = document.getElementById('legend-scale');
+            scale.replaceChildren();
+            for (let level = 1; level <= MAX_LEVEL; level += 1) {
+                addText(scale, 'span', levelClass(level), level === MAX_LEVEL ? `${level}+` : String(level));
+            }
+        }
+
+        function bestSummary(hour, items) {
+            const best = items[0];
+            return `가장 길게: ${best.name}, ${hour + best.hours}시까지 ${best.hours}시간`;
         }
 
         function isViewingToday() {
@@ -427,18 +480,20 @@
                 return;
             }
             if (hour >= OPEN_HOUR) {
-                const names = availableAt(fields, hour);
-                if (names.length) {
-                    title.textContent = `지금 빈 구장 ${names.length}곳`;
-                    renderTags(tags, names);
+                const items = availableAt(fields, hour);
+                if (items.length) {
+                    title.textContent = `지금 빈 구장 ${items.length}곳`;
+                    detail.textContent = bestSummary(hour, items);
+                    detail.hidden = false;
+                    renderTags(tags, items);
                     return;
                 }
             }
             const next = findNextOpen(fields, hour < OPEN_HOUR ? OPEN_HOUR : hour + 1);
             title.textContent = hour < OPEN_HOUR ? '아직 운영 전' : '지금은 빈 구장 없음';
             if (next) {
-                detail.textContent = `다음 빈 시간은 ${next.hour}시`;
-                renderTags(tags, next.names);
+                detail.textContent = `다음 빈 시간은 ${next.hour}시. ${bestSummary(next.hour, next.items)}`;
+                renderTags(tags, next.items);
             } else {
                 detail.textContent = '오늘 남은 빈 시간 없음';
             }
@@ -466,12 +521,12 @@
             for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour += 1) {
                 const isPast = today && hour < currentHour;
                 if (isPast && !showPast) continue;
-                const names = availableAt(fields, hour);
+                const items = availableAt(fields, hour);
                 const row = document.createElement('div');
                 row.className = 'hour-row';
                 row.tabIndex = -1;
                 if (isPast) row.classList.add('past');
-                if (!names.length) row.classList.add('full');
+                if (!items.length) row.classList.add('full');
                 const isNow = today && hour === currentHour;
                 if (isNow) row.classList.add('now');
 
@@ -480,10 +535,10 @@
                 if (isNow) addText(label, 'span', 'now-badge', '지금');
                 row.appendChild(label);
 
-                if (names.length) {
+                if (items.length) {
                     const tags = document.createElement('div');
                     tags.className = 'tags';
-                    renderTags(tags, names);
+                    renderTags(tags, items);
                     row.appendChild(tags);
                 } else {
                     addText(row, 'div', 'hour-none', '빈 구장 없음');
@@ -518,7 +573,9 @@
                     const row = document.createElement('div');
                     row.className = `slot ${slot.open ? 'open' : 'booked'}`;
                     addText(row, 'span', 'slot-time', `${formatSlotTime(slot.start_time)} ~ ${formatSlotTime(slot.end_time)}`);
-                    addText(row, 'span', 'slot-state', slot.open ? '비어 있음' : '예약됨');
+                    const hours = Number(slot.end_time.slice(0, 2)) - Number(slot.start_time.slice(0, 2));
+                    const state = addText(row, 'span', 'slot-state', slot.open ? `비어 있음 ${hours}시간` : '예약됨');
+                    if (slot.open) state.classList.add(levelClass(hours));
                     addText(row, 'span', 'slot-team', slot.open ? '' : slot.team_name);
                     card.appendChild(row);
                 });
@@ -532,6 +589,7 @@
             document.getElementById('updated-at').textContent = clock ? `${clock} 기준` : '';
             document.getElementById('stale').hidden = !metadata.is_stale;
             renderNow();
+            renderLegend();
             renderAvailability();
             renderFields();
             message.hidden = true;
