@@ -13,7 +13,7 @@ from history_writer import HistoryWriter
 from schedule_service import ScheduleService
 from schedule_store import ScheduleStore
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "WARNING").upper()
 DATABASE_PATH = os.getenv("DATABASE_PATH", "data/schedules.db")
 HISTORY_PATH = os.getenv("HISTORY_PATH", "data/history")
