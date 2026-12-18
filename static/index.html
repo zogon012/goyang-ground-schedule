@@ -562,7 +562,8 @@
 
         function weatherParts(weather, hour) {
             const parts = [`${weatherIcon(weather, hour)} ${Math.round(weather.temperature)}\u00B0`];
-            parts.push(`${ICON.umbrella} ${weather.precipitation_probability ?? 0}%`);
+            const chance = weather.precipitation_probability ?? 0;
+            if (chance > 0) parts.push(`${ICON.umbrella} ${chance}%`);
             if ((weather.precipitation ?? 0) > 0) parts.push(`${ICON.drop} ${weather.precipitation}mm`);
             return parts;
         }
