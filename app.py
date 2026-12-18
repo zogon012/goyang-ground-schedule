@@ -12,8 +12,9 @@ from fastapi.staticfiles import StaticFiles
 from history_writer import HistoryWriter
 from schedule_service import ScheduleService
 from schedule_store import ScheduleStore
+from weather_service import WeatherService, WeatherUnavailableError
 
-VERSION = "1.3.1"
+VERSION = "1.4.0"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "WARNING").upper()
 DATABASE_PATH = os.getenv("DATABASE_PATH", "data/schedules.db")
 HISTORY_PATH = os.getenv("HISTORY_PATH", "data/history")
@@ -33,6 +34,7 @@ schedule_service = ScheduleService(
     refresh_max_seconds=REFRESH_MAX_SECONDS,
     history_writer=HistoryWriter(HISTORY_PATH),
 )
+weather_service = WeatherService()
 
 
 @asynccontextmanager
@@ -93,6 +95,19 @@ async def get_schedule(date: str) -> dict[str, Any]:
     if snapshot is None:
         raise HTTPException(status_code=404, detail="해당 날짜의 저장된 예약 데이터가 없습니다.")
     return {**snapshot.payload, "metadata": metadata}
+
+
+@app.get("/weather")
+async def get_weather(date: str) -> dict[str, Any]:
+    try:
+        target_date = datetime.strptime(date, "%Y-%m-%d").date().isoformat()
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail="날짜 형식은 YYYY-MM-DD여야 합니다.") from error
+
+    try:
+        return await weather_service.get_hourly(target_date)
+    except WeatherUnavailableError as error:
+        raise HTTPException(status_code=503, detail="날씨 정보를 가져오지 못했습니다.") from error
 
 
 @app.get("/available-dates")

@@ -114,46 +114,64 @@
             font-size: 16px;
             font-weight: 700;
         }
-        .hours-sup {
+        .hours-badge {
             position: relative;
-            top: -0.55em;
-            margin-left: 2px;
-            font-size: 0.72em;
+            top: -0.7em;
+            display: inline-grid;
+            place-items: center;
+            min-width: 20px;
+            height: 20px;
+            margin-left: 4px;
+            padding: 0 6px;
+            color: #14532d;
+            background: #ffffff;
+            border-radius: 9999px;
+            box-shadow: 0 0 0 1px rgba(20, 83, 45, 0.28), 0 1px 2px rgba(0, 0, 0, 0.12);
+            font-size: 12px;
             font-weight: 800;
-            line-height: 0;
-            vertical-align: baseline;
+            line-height: 1;
             font-variant-numeric: tabular-nums;
         }
+        .podium-name .hours-badge { top: -0.55em; height: 22px; min-width: 24px; font-size: 13px; }
 
-        .podium { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+        .podium { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
         .podium-item {
             display: grid;
-            grid-template-columns: 32px 1fr auto;
+            grid-template-columns: 40px 1fr auto;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             width: 100%;
-            min-height: 56px;
+            min-height: 62px;
             padding: 8px 14px;
-            border: 1px solid transparent;
-            border-radius: 14px;
+            color: var(--ink);
+            border: 2px solid transparent;
+            border-radius: 16px;
             cursor: pointer;
             text-align: left;
         }
         .podium-item:active { transform: scale(0.99); }
-        .rank {
-            display: grid;
-            place-items: center;
-            width: 30px;
-            height: 30px;
-            color: var(--ink);
-            background: #ffffff;
-            border: 1px solid rgba(0, 0, 0, 0.12);
-            border-radius: 50%;
-            font-size: 15px;
-            font-weight: 800;
-        }
+        .medal-1 { background: linear-gradient(135deg, #fffbeb 0%, #fde68a 100%); border-color: #f59e0b; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25); }
+        .medal-2 { background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); border-color: #94a3b8; }
+        .medal-3 { background: linear-gradient(135deg, #fff7ed 0%, #fed7aa 100%); border-color: #c2410c; }
+        .medal { font-size: 32px; line-height: 1; text-align: center; }
         .podium-name { font-size: 22px; font-weight: 800; }
-        .podium-until { font-size: 15px; font-weight: 700; white-space: nowrap; }
+        .podium-until { color: var(--text); font-size: 15px; font-weight: 700; white-space: nowrap; }
+        .podium-sub { display: block; color: var(--sub); font-size: 13px; font-weight: 600; }
+
+        .now-weather { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--text); font-size: 16px; font-weight: 600; }
+        .quip {
+            display: inline-block;
+            padding: 3px 10px;
+            color: #1e3a8a;
+            background: #dbeafe;
+            border-radius: 9999px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .hour-body { display: grid; gap: 6px; }
+        .hour-weather { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--sub); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .hour-weather .quip { padding: 1px 8px; font-size: 13px; }
+        .rainy .hour-weather { color: #1e40af; }
         .others-label { margin-top: 14px; margin-bottom: 6px; color: var(--sub); font-size: 14px; font-weight: 600; }
         .tag:active { transform: scale(0.97); }
         .lv1 { color: #166534; background: #f0fdf4; border-color: #86efac; }
@@ -332,6 +350,7 @@
                 <p class="now-date" id="now-date"></p>
                 <h1 class="now-title" id="now-title"></h1>
                 <p class="now-detail" id="now-detail" hidden></p>
+                <div class="now-weather" id="now-weather" hidden></div>
                 <ol class="podium" id="now-top"></ol>
                 <p class="others-label" id="others-label" hidden>그 외</p>
                 <div class="tags" id="now-tags"></div>
@@ -348,7 +367,7 @@
                     <p>구장 이름을 누르면 시간표로 이동</p>
                 </div>
                 <div class="legend" aria-hidden="true">
-                    <span>작은 숫자는 연속으로 빈 시간, 길수록 진하게</span>
+                    <span>구장 옆 숫자 배지는 연속으로 빈 시간, 길수록 진하게</span>
                     <div class="legend-scale" id="legend-scale"></div>
                 </div>
                 <div class="timeline" id="availability"></div>
@@ -471,7 +490,7 @@
                 tag.className = `tag ${levelClass(item.hours)}`;
                 tag.setAttribute('aria-label', `${item.name} ${item.hours}시간 연속 비어 있음`);
                 addText(tag, 'span', '', item.name);
-                addText(tag, 'sup', 'hours-sup', String(item.hours));
+                addText(tag, 'span', 'hours-badge', String(item.hours));
                 tag.addEventListener('click', () => scrollToField(item.name));
                 container.appendChild(tag);
             });
@@ -487,6 +506,103 @@
 
         const TOP_COUNT = 3;
 
+        const ICON = {
+            sun: '\u2600\uFE0F',
+            sunCloud: '\u{1F324}\uFE0F',
+            cloud: '\u2601\uFE0F',
+            fog: '\u{1F32B}\uFE0F',
+            rain: '\u{1F327}\uFE0F',
+            snow: '\u{1F328}\uFE0F',
+            storm: '\u26C8\uFE0F',
+            moon: '\u{1F319}',
+            umbrella: '\u2614',
+            drop: '\u{1F4A7}',
+            ball: '\u26BD',
+            glove: '\u{1F9E4}',
+            cold: '\u{1F976}',
+            hot: '\u{1F975}',
+            drink: '\u{1F964}',
+            snowman: '\u26C4',
+            zap: '\u26A1',
+            medals: ['\u{1F947}', '\u{1F948}', '\u{1F949}']
+        };
+        const WEATHER_CACHE_MS = 30 * 60 * 1000;
+        const weatherByDate = new Map();
+
+        function isSnowCode(code) { return (code >= 71 && code <= 77) || code === 85 || code === 86; }
+        function isRainCode(code) { return (code >= 51 && code <= 67) || (code >= 80 && code <= 82); }
+
+        function weatherIcon(weather, hour) {
+            const code = weather.weather_code;
+            const night = hour >= 18 || hour < 6;
+            if (code >= 95) return ICON.storm;
+            if (isSnowCode(code)) return ICON.snow;
+            if (isRainCode(code)) return ICON.rain;
+            if (code === 45 || code === 48) return ICON.fog;
+            if (code === 3) return ICON.cloud;
+            if (code === 1 || code === 2) return night ? ICON.moon : ICON.sunCloud;
+            return night ? ICON.moon : ICON.sun;
+        }
+
+        function weatherQuip(weather) {
+            const code = weather.weather_code;
+            const temp = weather.temperature;
+            const chance = weather.precipitation_probability ?? 0;
+            const amount = weather.precipitation ?? 0;
+            if (code >= 95) return `${ICON.zap} 번개 조심, 오늘은 쉬어 가기`;
+            if (isSnowCode(code)) return `${ICON.snowman} 눈 축구 각`;
+            if (chance >= 70 || amount >= 1) return `${ICON.umbrella} 비 거의 확정, 실내 추천`;
+            if (chance >= 40) return `${ICON.umbrella} 우산 챙기면 이득`;
+            if (temp <= -5) return `${ICON.cold} 손 얼어요, 장갑 필수`;
+            if (temp <= 3) return `${ICON.glove} 패딩 입고 몸 풀기 길게`;
+            if (temp >= 30) return `${ICON.hot} 물 2병 필수`;
+            if (temp >= 25) return `${ICON.drink} 땀 각, 물 챙기기`;
+            return `${ICON.ball} 공 차기 딱 좋은 날씨`;
+        }
+
+        function weatherParts(weather, hour) {
+            const parts = [`${weatherIcon(weather, hour)} ${Math.round(weather.temperature)}\u00B0`];
+            parts.push(`${ICON.umbrella} ${weather.precipitation_probability ?? 0}%`);
+            if ((weather.precipitation ?? 0) > 0) parts.push(`${ICON.drop} ${weather.precipitation}mm`);
+            return parts;
+        }
+
+        function getWeather(hour) {
+            if (!currentData) return null;
+            const cached = weatherByDate.get(currentData.date);
+            return cached && cached.data.hours ? cached.data.hours[String(hour)] || null : null;
+        }
+
+        async function ensureWeather(date) {
+            const cached = weatherByDate.get(date);
+            if (cached && (cached.pending || Date.now() - cached.loadedAt < WEATHER_CACHE_MS)) return;
+            weatherByDate.set(date, { pending: true, loadedAt: 0, data: cached ? cached.data : {} });
+            try {
+                const response = await fetch(`/weather?date=${encodeURIComponent(date)}`);
+                if (!response.ok) throw new Error('weather unavailable');
+                weatherByDate.set(date, { pending: false, loadedAt: Date.now(), data: await response.json() });
+            } catch (error) {
+                weatherByDate.set(date, { pending: false, loadedAt: Date.now(), data: cached ? cached.data : {} });
+            }
+            if (currentData && currentData.date === date) {
+                renderNow();
+                renderAvailability();
+            }
+        }
+
+        function renderNowWeather(hour) {
+            const container = document.getElementById('now-weather');
+            container.replaceChildren();
+            const weather = hour === null ? null : getWeather(hour);
+            if (!weather) {
+                container.hidden = true;
+                return;
+            }
+            addText(container, 'span', '', `${hour}시 고양시 ${weatherParts(weather, hour).join('  ')}`);
+            addText(container, 'span', 'quip', weatherQuip(weather));
+            container.hidden = false;
+        }
+
         function renderTop(hour, items) {
             const list = document.getElementById('now-top');
             const tags = document.getElementById('now-tags');
@@ -498,12 +614,13 @@
                 const li = document.createElement('li');
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = `podium-item ${levelClass(item.hours)}`;
+                button.className = `podium-item medal-${rank}`;
                 button.setAttribute('aria-label', `${rank}위 ${item.name}, ${until}시까지 ${item.hours}시간 연속 비어 있음`);
-                addText(button, 'span', 'rank', String(rank));
+                addText(button, 'span', 'medal', ICON.medals[rank - 1]);
                 const name = addText(button, 'span', 'podium-name', item.name);
-                addText(name, 'sup', 'hours-sup', String(item.hours));
-                addText(button, 'span', 'podium-until', `${until}시까지`);
+                addText(name, 'span', `hours-badge ${levelClass(item.hours)}`, String(item.hours));
+                const untilElement = addText(button, 'span', 'podium-until', `${until}시까지`);
+                addText(untilElement, 'span', 'podium-sub', `${rank}위`);
                 button.addEventListener('click', () => scrollToField(item.name));
                 li.appendChild(button);
                 list.appendChild(li);
@@ -515,6 +632,7 @@
 
         function clearTop() {
             document.getElementById('now-top').replaceChildren();
+            document.getElementById('now-weather').hidden = true;
             document.getElementById('others-label').hidden = true;
             document.getElementById('now-tags').replaceChildren();
         }
@@ -551,7 +669,8 @@
             if (hour >= OPEN_HOUR) {
                 const items = availableAt(fields, hour);
                 if (items.length) {
-                    title.textContent = `지금 빈 구장 ${items.length}곳`;
+                    title.textContent = `${ICON.ball} 지금 빈 구장 ${items.length}곳`;
+                    renderNowWeather(hour);
                     renderTop(hour, items);
                     return;
                 }
@@ -560,9 +679,11 @@
             title.textContent = hour < OPEN_HOUR ? '아직 운영 전' : '지금은 빈 구장 없음';
             if (next) {
                 detail.textContent = `다음 빈 시간은 ${next.hour}시`;
+                renderNowWeather(next.hour);
                 renderTop(next.hour, next.items);
             } else {
                 detail.textContent = '오늘 남은 빈 시간 없음';
+                renderNowWeather(hour >= OPEN_HOUR ? hour : null);
             }
             detail.hidden = false;
         }
@@ -585,6 +706,7 @@
                 });
             }
 
+            let lastQuip = '';
             for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour += 1) {
                 const isPast = today && hour < currentHour;
                 if (isPast && !showPast) continue;
@@ -602,14 +724,28 @@
                 if (isNow) addText(label, 'span', 'now-badge', '지금');
                 row.appendChild(label);
 
+                const body = document.createElement('div');
+                body.className = 'hour-body';
                 if (items.length) {
                     const tags = document.createElement('div');
                     tags.className = 'tags';
                     renderTags(tags, items);
-                    row.appendChild(tags);
+                    body.appendChild(tags);
                 } else {
-                    addText(row, 'div', 'hour-none', '빈 구장 없음');
+                    addText(body, 'div', 'hour-none', '빈 구장 없음');
                 }
+                const weather = getWeather(hour);
+                if (weather) {
+                    const line = document.createElement('div');
+                    line.className = 'hour-weather';
+                    weatherParts(weather, hour).forEach((part) => addText(line, 'span', '', part));
+                    const quip = weatherQuip(weather);
+                    if (quip !== lastQuip) addText(line, 'span', 'quip', quip);
+                    lastQuip = quip;
+                    if ((weather.precipitation_probability ?? 0) >= 40) row.classList.add('rainy');
+                    body.appendChild(line);
+                }
+                row.appendChild(body);
                 container.appendChild(row);
             }
         }
@@ -657,6 +793,7 @@
             document.getElementById('stale').hidden = !metadata.is_stale;
             renderNow();
             renderLegend();
+            ensureWeather(currentData.date);
             renderAvailability();
             renderFields();
             message.hidden = true;
