@@ -1,4 +1,5 @@
 import pytest
+import requests
 from unittest.mock import patch, MagicMock
 from datetime import datetime, date, time
 from simple import (
@@ -11,6 +12,7 @@ from simple import (
     FieldSchedule,
     Match,
     KST,
+    ScheduleParseError,
 )
 import json
 
@@ -25,31 +27,57 @@ class TestSimpleFunctions:
         expected = '{"time": "14:30"}'
         assert result == expected
 
+    @staticmethod
+    def _page(field_count: int = 7, with_section: bool = True) -> str:
+        fields = "".join(
+            f'''<h3 id="h3Game{i}"><a href="#">구장{i}</a></h3>
+            <ul id="ulMainGame{i}"><li><span class="title">우주FC</span>
+            <span class="date">07시 ~ 10시 (3시간)</span></li>
+            <li><span class="title"></span><span class="date"></span></li></ul>'''
+            for i in range(1, field_count + 1)
+        )
+        css = "notice_box h_size" if with_section else "other"
+        return f'<html><body><div class="{css}">{fields}</div></body></html>'
+
     @patch("simple.requests.get")
     def test_get_schedule_success(self, mock_get):
-        """get_schedule 함수가 정상적으로 동작하는지 테스트"""
-        # Mock HTML 응답 준비
-        mock_html = """
-        <html>
-        <body>
-        <table>
-        <tr><td>별무리</td><td>우주FC</td><td>07:00~10:00</td></tr>
-        <tr><td>백석</td><td>장성FC</td><td>10:00~13:00</td></tr>
-        </table>
-        </body>
-        </html>
-        """
-        mock_response = MagicMock()
-        mock_response.text = mock_html
-        mock_response.encoding = "utf-8"
-        mock_get.return_value = mock_response
+        """구장 7곳이 모두 있는 페이지를 정상적으로 파싱하는지 테스트"""
+        mock_get.return_value = MagicMock(text=self._page())
 
         test_date = date(2025, 9, 14)
         result = get_schedule(test_date)
 
-        assert isinstance(result, DaySchedule)
         assert result.date == test_date
-        mock_get.assert_called_once()
+        assert [field.field_name for field in result.fields] == [f"구장{i}" for i in range(1, 8)]
+        assert result.fields[0].matches[0].team_name == "우주FC"
+        assert result.fields[0].matches[0].start_time == time(7, 0)
+        assert len(result.fields[0].matches) == 1
+
+    @patch("simple.requests.get")
+    def test_get_schedule_raises_without_games_section(self, mock_get):
+        """오늘의 경기 영역이 없으면 빈 결과 대신 오류를 내는지 테스트"""
+        mock_get.return_value = MagicMock(text=self._page(with_section=False))
+
+        with pytest.raises(ScheduleParseError):
+            get_schedule(date(2025, 9, 14))
+
+    @patch("simple.requests.get")
+    def test_get_schedule_raises_when_field_missing(self, mock_get):
+        """구장이 7곳보다 적으면 오류를 내는지 테스트"""
+        mock_get.return_value = MagicMock(text=self._page(field_count=6))
+
+        with pytest.raises(ScheduleParseError):
+            get_schedule(date(2025, 9, 14))
+
+    @patch("simple.requests.get")
+    def test_get_schedule_raises_on_http_error(self, mock_get):
+        """HTTP 오류 응답이면 오류를 내는지 테스트"""
+        response = MagicMock(text=self._page())
+        response.raise_for_status.side_effect = requests.HTTPError("503")
+        mock_get.return_value = response
+
+        with pytest.raises(requests.HTTPError):
+            get_schedule(date(2025, 9, 14))
 
     def test_get_empty_slots(self):
         """빈 시간 슬롯 계산이 올바른지 테스트"""
