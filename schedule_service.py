@@ -95,7 +95,11 @@ class ScheduleService:
     def status(self, snapshot: ScheduleSnapshot | None) -> dict[str, Any]:
         now = self._now()
         stale_after = timedelta(seconds=self._refresh_max_seconds * 2)
-        is_stale = snapshot is None or now - snapshot.fetched_at > stale_after
+        is_stale = (
+            snapshot is None
+            or self._last_error is not None
+            or now - snapshot.fetched_at > stale_after
+        )
         return {
             "fetched_at": snapshot.fetched_at.isoformat() if snapshot else None,
             "next_refresh_at": self._next_refresh_at.isoformat() if self._next_refresh_at else None,

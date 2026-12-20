@@ -45,7 +45,7 @@ def test_health_endpoint() -> None:
     client = TestClient(app_module.app)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["version"] == "1.4.1"
+    assert response.json()["version"] == "1.4.2"
 
 
 def test_lifespan_collects_initial_schedule(tmp_path, monkeypatch) -> None:

@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from typing import List
 import re
 import json
+import logging
 import pytz
 
 # 상수 정의
@@ -13,6 +14,12 @@ TOTAL_FIELDS = 8  # 1~7번 필드 (range에서는 8까지)
 OPERATION_START_HOUR = 7  # 운영 시작 시간
 OPERATION_END_HOUR = 23  # 운영 종료 시간
 KST = pytz.timezone("Asia/Seoul")
+
+logger = logging.getLogger(__name__)
+
+
+class ScheduleParseError(Exception):
+    """예약 현황 페이지가 예상한 구조가 아닐 때 발생"""
 
 
 class TimeEncoder(json.JSONEncoder):
@@ -77,23 +84,29 @@ def get_schedule(target_date=None) -> DaySchedule:
     headers = {"User-Agent": "Mozilla/5.0"}
 
     response = requests.get(url, params=params, headers=headers, timeout=10)
+    response.raise_for_status()
     response.encoding = "euc-kr"
     soup = BeautifulSoup(response.text, "html.parser")
 
     games_section = soup.find("div", class_="notice_box h_size")
     if not games_section:
-        return DaySchedule(date=target_date, fields=[])
+        logger.warning("예약 현황 페이지 구조 변경 의심: 오늘의 경기 영역 없음")
+        raise ScheduleParseError("오늘의 경기 영역을 찾지 못했습니다.")
 
     fields = []
 
     for game_index in range(1, TOTAL_FIELDS):
         # 경기장 이름
         title_h3 = games_section.find("h3", {"id": f"h3Game{game_index}"})
-        field_name = title_h3.text.strip() if title_h3 else f"경기장{game_index}"
+        field_name = title_h3.text.strip() if title_h3 else ""
 
         # 경기 목록
         ul = games_section.find("ul", {"id": f"ulMainGame{game_index}"})
         matches = []
+
+        if not field_name or ul is None:
+            logger.warning("예약 현황 페이지 구조 변경 의심: %d번 구장 정보 없음", game_index)
+            raise ScheduleParseError(f"{game_index}번 구장 정보를 찾지 못했습니다.")
 
         if ul:
             current_team = ""  # 현재 팀명 저장

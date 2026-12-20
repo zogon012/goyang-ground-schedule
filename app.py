@@ -14,7 +14,7 @@ from schedule_service import ScheduleService
 from schedule_store import ScheduleStore
 from weather_service import WeatherService, WeatherUnavailableError
 
-VERSION = "1.4.1"
+VERSION = "1.4.2"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "WARNING").upper()
 DATABASE_PATH = os.getenv("DATABASE_PATH", "data/schedules.db")
 HISTORY_PATH = os.getenv("HISTORY_PATH", "data/history")
