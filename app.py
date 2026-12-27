@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -14,7 +16,7 @@ from schedule_service import ScheduleService
 from schedule_store import ScheduleStore
 from weather_service import WeatherService, WeatherUnavailableError
 
-VERSION = "1.4.2"
+VERSION = "1.4.3"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "WARNING").upper()
 DATABASE_PATH = os.getenv("DATABASE_PATH", "data/schedules.db")
 HISTORY_PATH = os.getenv("HISTORY_PATH", "data/history")
@@ -37,17 +39,28 @@ schedule_service = ScheduleService(
 weather_service = WeatherService()
 
 
+async def _collect_initial_schedule() -> None:
+    if not await schedule_service.collect_today():
+        logger.warning("초기 예약 현황 수집에 실패했습니다.")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await schedule_service.initialize()
-    snapshot, _ = await schedule_service.get_today()
-    if snapshot is None:
-        collected = await schedule_service.collect_today()
-        if not collected:
-            logger.warning("초기 예약 현황 수집에 실패했습니다.")
+    initial_task: asyncio.Task[None] | None = None
+    # 수집은 백그라운드에서 돌려 첫 수집이 느려도 서버가 바로 응답하게 한다.
+    # 수집기는 시작하자마자 한 번 수집하므로 따로 첫 수집을 하지 않는다.
     if COLLECTOR_ENABLED:
         schedule_service.start()
+    else:
+        snapshot, _ = await schedule_service.get_today()
+        if snapshot is None:
+            initial_task = asyncio.create_task(_collect_initial_schedule())
     yield
+    if initial_task is not None and not initial_task.done():
+        initial_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await initial_task
     await schedule_service.stop()
 
 

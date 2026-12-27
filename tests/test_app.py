@@ -1,4 +1,5 @@
 import asyncio
+import time
 from datetime import datetime
 
 from fastapi.testclient import TestClient
@@ -45,7 +46,7 @@ def test_health_endpoint() -> None:
     client = TestClient(app_module.app)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["version"] == "1.4.2"
+    assert response.json()["version"] == "1.4.3"
 
 
 def test_lifespan_collects_initial_schedule(tmp_path, monkeypatch) -> None:
@@ -62,6 +63,31 @@ def test_lifespan_collects_initial_schedule(tmp_path, monkeypatch) -> None:
 
     with TestClient(app_module.app) as client:
         response = client.get("/today")
+        for _ in range(50):
+            if response.status_code == 200:
+                break
+            time.sleep(0.02)
+            response = client.get("/today")
 
     assert response.status_code == 200
     assert response.json()["date"] == payload["date"]
+
+
+def test_lifespan_does_not_wait_for_slow_initial_collect(tmp_path, monkeypatch) -> None:
+    service = ScheduleService(ScheduleStore(str(tmp_path / "schedules.db")), 180, 420)
+    release = asyncio.Event()
+
+    async def slow_collect() -> bool:
+        await release.wait()
+        return True
+
+    monkeypatch.setattr(service, "collect_today", slow_collect)
+    monkeypatch.setattr(app_module, "schedule_service", service)
+    monkeypatch.setattr(app_module, "COLLECTOR_ENABLED", False)
+
+    started = time.monotonic()
+    with TestClient(app_module.app) as client:
+        response = client.get("/health")
+
+    assert response.status_code == 200
+    assert time.monotonic() - started < 2
