@@ -527,11 +527,34 @@
             hot: '\u{1F975}',
             drink: '\u{1F964}',
             snowman: '\u26C4',
+            snowflake: '\u2744\uFE0F',
+            coat: '\u{1F9E5}',
             zap: '\u26A1',
             medals: ['\u{1F947}', '\u{1F948}', '\u{1F949}']
         };
         const WEATHER_CACHE_MS = 30 * 60 * 1000;
         const weatherByDate = new Map();
+
+        const QUIP_ICON = {
+            storm: ICON.zap,
+            snow: ICON.snowman,
+            maybe_snow: ICON.snowflake,
+            rain: ICON.umbrella,
+            maybe_rain: ICON.umbrella,
+            freezing: ICON.cold,
+            cold: ICON.cold,
+            chilly: ICON.glove,
+            cool: ICON.coat,
+            perfect: ICON.ball,
+            warm: ICON.drink,
+            hot: ICON.hot,
+            fog: ICON.fog
+        };
+        const SEEN_QUIPS_KEY = 'seenQuips';
+        const RECENT_QUIPS = 20;
+        const pickedQuips = new Map();
+        let quips = null;
+        let seenQuips = readSeenQuips();
 
         function isSnowCode(code) { return (code >= 71 && code <= 77) || code === 85 || code === 86; }
         function isRainCode(code) { return (code >= 51 && code <= 67) || (code >= 80 && code <= 82); }
@@ -548,20 +571,78 @@
             return night ? ICON.moon : ICON.sun;
         }
 
-        function weatherQuip(weather) {
+        function weatherMood(weather) {
             const code = weather.weather_code;
             const temp = weather.temperature;
             const chance = weather.precipitation_probability ?? 0;
             const amount = weather.precipitation ?? 0;
-            if (code >= 95) return `${ICON.zap} 번개 조심, 오늘은 쉬어 가기`;
-            if (isSnowCode(code)) return `${ICON.snowman} 눈 축구 각`;
-            if (chance >= 70 || amount >= 1) return `${ICON.umbrella} 비 거의 확정, 실내 추천`;
-            if (chance >= 40) return `${ICON.umbrella} 우산 챙기면 이득`;
-            if (temp <= -5) return `${ICON.cold} 손 얼어요, 장갑 필수`;
-            if (temp <= 3) return `${ICON.glove} 패딩 입고 몸 풀기 길게`;
-            if (temp >= 30) return `${ICON.hot} 물 2병 필수`;
-            if (temp >= 25) return `${ICON.drink} 땀 각, 물 챙기기`;
-            return `${ICON.ball} 공 차기 딱 좋은 날씨`;
+            if (code >= 95) return 'storm';
+            if (isSnowCode(code)) return 'snow';
+            if (chance >= 40 && temp <= 1 && !isRainCode(code)) return 'maybe_snow';
+            if (chance >= 70 || amount >= 1) return 'rain';
+            if (chance >= 40 || isRainCode(code)) return 'maybe_rain';
+            if (temp <= -10) return 'freezing';
+            if (temp <= -5) return 'cold';
+            if (temp >= 30) return 'hot';
+            if (code === 45 || code === 48) return 'fog';
+            if (temp <= 3) return 'chilly';
+            if (temp >= 25) return 'warm';
+            if (temp <= 9) return 'cool';
+            return 'perfect';
+        }
+
+        function readSeenQuips() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SEEN_QUIPS_KEY));
+                return Array.isArray(saved) ? saved : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function saveSeenQuips() {
+            try {
+                localStorage.setItem(SEEN_QUIPS_KEY, JSON.stringify(seenQuips));
+            } catch (error) {
+                // 저장할 수 없는 브라우저에서는 이 화면을 보는 동안만 기억한다.
+            }
+        }
+
+        // 한 번 나온 한마디는 그 상황의 목록을 다 볼 때까지 다시 고르지 않는다.
+        function pickQuip(all) {
+            let fresh = all.filter((text) => !seenQuips.includes(text));
+            if (!fresh.length) {
+                const recent = seenQuips.slice(-RECENT_QUIPS);
+                seenQuips = seenQuips.filter((text) => recent.includes(text) || !all.includes(text));
+                fresh = all.filter((text) => !recent.includes(text));
+            }
+            const text = fresh[Math.floor(Math.random() * fresh.length)];
+            seenQuips.push(text);
+            saveSeenQuips();
+            return text;
+        }
+
+        // 자동으로 새로 읽을 때 한마디가 바뀌지 않도록 자리마다 고른 것을 기억한다.
+        function addQuip(container, place, hour, mood) {
+            const all = quips && quips[mood];
+            if (!all) return;
+            const key = `${place} ${currentData.date} ${hour} ${mood}`;
+            if (!pickedQuips.has(key)) pickedQuips.set(key, pickQuip(all));
+            addText(container, 'span', 'quip', `${QUIP_ICON[mood]} ${pickedQuips.get(key)}`);
+        }
+
+        async function ensureQuips() {
+            if (quips) return;
+            try {
+                const response = await fetch('/static/quips.json', { cache: 'no-cache' });
+                if (!response.ok) throw new Error('quips unavailable');
+                quips = await response.json();
+            } catch (error) {
+                // 한마디 없이도 시간표는 보이고, 다음에 새로 읽을 때 다시 시도한다.
+                return;
+            }
+            renderNow();
+            renderAvailability();
         }
 
         function weatherParts(weather, hour) {
@@ -604,7 +685,7 @@
                 return;
             }
             addText(container, 'span', '', `${hour}시 고양시 ${weatherParts(weather, hour).join('  ')}`);
-            addText(container, 'span', 'quip', weatherQuip(weather));
+            addQuip(container, 'now', hour, weatherMood(weather));
             container.hidden = false;
         }
 
@@ -711,7 +792,7 @@
                 });
             }
 
-            let lastQuip = '';
+            let lastMood = '';
             for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour += 1) {
                 const isPast = today && hour < currentHour;
                 if (isPast && !showPast) continue;
@@ -744,9 +825,9 @@
                     const line = document.createElement('div');
                     line.className = 'hour-weather';
                     weatherParts(weather, hour).forEach((part) => addText(line, 'span', '', part));
-                    const quip = weatherQuip(weather);
-                    if (quip !== lastQuip) addText(line, 'span', 'quip', quip);
-                    lastQuip = quip;
+                    const mood = weatherMood(weather);
+                    if (mood !== lastMood) addQuip(line, 'row', hour, mood);
+                    lastMood = mood;
                     if ((weather.precipitation_probability ?? 0) >= 40) row.classList.add('rainy');
                     body.appendChild(line);
                 }
@@ -799,6 +880,7 @@
             renderNow();
             renderLegend();
             ensureWeather(currentData.date);
+            ensureQuips();
             renderAvailability();
             renderFields();
             message.hidden = true;
@@ -937,6 +1019,7 @@
         }
 
         refreshButton.addEventListener('click', () => {
+            pickedQuips.clear();
             resetRetry();
             loadData(true);
         });
