@@ -406,7 +406,11 @@
         const datePicker = document.getElementById('date-picker');
         const dateList = document.getElementById('date-list');
         const todayButton = document.getElementById('today-button');
+        const RETRY_DELAY_MS = 2000;
+        const MAX_RETRIES = 15;
         let isLoading = false;
+        let retryCount = 0;
+        let retryTimer = null;
         let currentData = null;
         let selectedDate = null;
         let showPast = false;
@@ -791,7 +795,7 @@
             const metadata = currentData.metadata || {};
             const clock = formatClock(metadata.fetched_at);
             document.getElementById('updated-at').textContent = clock ? `${clock} 기준` : '';
-            document.getElementById('stale').hidden = !metadata.is_stale;
+            showStale(metadata.is_stale ? '최신 정보가 아닐 수 있음' : '');
             renderNow();
             renderLegend();
             ensureWeather(currentData.date);
@@ -800,6 +804,12 @@
             message.hidden = true;
             content.hidden = false;
             if (shouldFocusCurrentTime) window.setTimeout(focusCurrentTime, 50);
+        }
+
+        function showStale(text) {
+            const stale = document.getElementById('stale');
+            stale.textContent = text;
+            stale.hidden = !text;
         }
 
         function focusCurrentTime() {
@@ -873,7 +883,21 @@
             datePicker.value = date || getKstParts().date;
             if (!historyMenu.hidden) closeMenu();
             content.hidden = true;
+            resetRetry();
             loadData(true);
+        }
+
+        function resetRetry() {
+            window.clearTimeout(retryTimer);
+            retryCount = 0;
+        }
+
+        function scheduleRetry() {
+            if (retryCount >= MAX_RETRIES) return false;
+            retryCount += 1;
+            window.clearTimeout(retryTimer);
+            retryTimer = window.setTimeout(() => loadData(false), RETRY_DELAY_MS);
+            return true;
         }
 
         async function loadData(showPending = true) {
@@ -887,15 +911,24 @@
             try {
                 const url = selectedDate ? `/schedule?date=${encodeURIComponent(selectedDate)}` : '/today';
                 const response = await fetch(url);
-                if (!response.ok) throw new Error('schedule unavailable');
+                if (!response.ok) {
+                    const error = new Error('schedule unavailable');
+                    error.canRetry = response.status >= 500;
+                    throw error;
+                }
                 const shouldFocusCurrentTime = content.hidden;
                 currentData = await response.json();
                 render(shouldFocusCurrentTime && isViewingToday());
                 loadAvailableDates();
+                resetRetry();
             } catch (error) {
+                // 서버가 막 켜진 직후에는 첫 수집 전이라 실패할 수 있어 짧은 간격으로 다시 시도한다.
+                const retrying = error.canRetry !== false && scheduleRetry();
                 if (content.hidden) {
                     message.hidden = false;
-                    message.textContent = '아직 정보가 없습니다. 잠시 후 다시 확인해 주세요.';
+                    message.textContent = retrying ? '불러오는 중입니다.' : '아직 정보가 없습니다. 잠시 후 다시 확인해 주세요.';
+                } else {
+                    showStale(retrying ? '새로 불러오는 중, 지금은 이전 정보' : '새로 불러오지 못함, 지금은 이전 정보');
                 }
             } finally {
                 isLoading = false;
@@ -903,7 +936,10 @@
             }
         }
 
-        refreshButton.addEventListener('click', () => loadData(false));
+        refreshButton.addEventListener('click', () => {
+            resetRetry();
+            loadData(true);
+        });
         todayButton.addEventListener('click', () => selectDate(null));
         menuButton.addEventListener('click', openMenu);
         closeMenuButton.addEventListener('click', closeMenu);

@@ -11,6 +11,9 @@ from schedule_store import ScheduleSnapshot, ScheduleStore
 
 logger = logging.getLogger(__name__)
 
+FAILURE_RETRY_SECONDS = 60
+MAX_FAILURE_RETRIES = 3
+
 
 class ScheduleService:
     def __init__(
@@ -108,11 +111,18 @@ class ScheduleService:
         }
 
     async def _run_collector(self) -> None:
+        failures = 0
         while True:
-            await self.collect_today()
-            delay_seconds = random.randint(self._refresh_min_seconds, self._refresh_max_seconds)
+            failures = 0 if await self.collect_today() else failures + 1
+            delay_seconds = self._next_delay_seconds(failures)
             self._next_refresh_at = self._now() + timedelta(seconds=delay_seconds)
             await asyncio.sleep(delay_seconds)
+
+    def _next_delay_seconds(self, failures: int) -> int:
+        # 실패하면 잠시 뒤 다시 시도하되, 계속 실패하면 원본 사이트에 부담을 주지 않게 평소 주기로 돌아간다.
+        if 0 < failures <= MAX_FAILURE_RETRIES:
+            return FAILURE_RETRY_SECONDS
+        return random.randint(self._refresh_min_seconds, self._refresh_max_seconds)
 
     @staticmethod
     def _collect_payload() -> dict[str, Any]:
