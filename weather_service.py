@@ -10,7 +10,9 @@ logger = logging.getLogger(__name__)
 GOYANG_LATITUDE = 37.6584
 GOYANG_LONGITUDE = 126.8320
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-HOURLY_FIELDS = "temperature_2m,precipitation_probability,precipitation,weather_code"
+HOURLY_FIELDS = (
+    "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code"
+)
 CACHE_SECONDS = 1800
 REQUEST_TIMEOUT_SECONDS = 10
 
@@ -57,6 +59,7 @@ class WeatherService:
             hour = int(stamp[11:13])
             hours[str(hour)] = {
                 "temperature": hourly["temperature_2m"][index],
+                "apparent_temperature": hourly["apparent_temperature"][index],
                 "precipitation_probability": hourly["precipitation_probability"][index],
                 "precipitation": hourly["precipitation"][index],
                 "weather_code": hourly["weather_code"][index],
