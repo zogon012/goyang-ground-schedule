@@ -159,18 +159,17 @@
         .podium-sub { display: block; color: var(--sub); font-size: 13px; font-weight: 600; }
 
         .now-weather { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--text); font-size: 16px; font-weight: 600; }
-        .quip {
+        .weather-tip {
             display: inline-block;
-            padding: 3px 10px;
+            padding: 2px 10px;
             color: #1e3a8a;
             background: #dbeafe;
-            border-radius: 9999px;
-            font-size: 14px;
+            border-radius: 12px;
+            font-size: 13px;
             font-weight: 700;
         }
         .hour-body { display: grid; gap: 6px; }
         .hour-weather { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--sub); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-        .hour-weather .quip { padding: 1px 8px; font-size: 13px; }
         .rainy .hour-weather { color: #1e40af; }
         .others-label { margin-top: 14px; margin-bottom: 6px; color: var(--sub); font-size: 14px; font-weight: 600; }
         .tag:active { transform: scale(0.97); }
@@ -191,6 +190,14 @@
         .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
         .block-head h2 { color: var(--ink); font-size: 20px; font-weight: 800; }
         .block-head p { color: var(--sub); font-size: 14px; }
+
+        .tip-list { display: grid; gap: 12px; margin: 0; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; list-style: none; }
+        .tip-list li { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: start; color: var(--ink); font-size: 16px; font-weight: 600; }
+        .tip-label { padding: 2px 0; border-radius: 8px; font-size: 13px; font-weight: 800; text-align: center; }
+        .tip-label.weather { color: #1e3a8a; background: #dbeafe; }
+        .tip-label.warmup { color: #9a3412; background: #ffedd5; }
+        .tip-label.training { color: #5b21b6; background: #ede9fe; }
+        .tip-label.care { color: #374151; background: #e5e7eb; }
 
         .timeline { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
         .past-toggle {
@@ -359,6 +366,14 @@
                     <span id="updated-at"></span>
                     <span class="stale" id="stale" hidden>최신 정보가 아닐 수 있음</span>
                 </div>
+            </section>
+
+            <section class="block" id="tip-card" aria-labelledby="tip-title" hidden>
+                <div class="block-head">
+                    <h2 id="tip-title">훈련 도움말</h2>
+                    <p id="tip-basis"></p>
+                </div>
+                <ul class="tip-list" id="tip-list"></ul>
             </section>
 
             <section class="block" aria-labelledby="timeline-title">
@@ -535,26 +550,60 @@
         const WEATHER_CACHE_MS = 30 * 60 * 1000;
         const weatherByDate = new Map();
 
-        const QUIP_ICON = {
+        const STATE_ICON = {
             storm: ICON.zap,
             snow: ICON.snowman,
             maybe_snow: ICON.snowflake,
             rain: ICON.umbrella,
             maybe_rain: ICON.umbrella,
+            fog: ICON.fog,
             freezing: ICON.cold,
             cold: ICON.cold,
             chilly: ICON.glove,
             cool: ICON.coat,
             perfect: ICON.ball,
             warm: ICON.drink,
-            hot: ICON.hot,
-            fog: ICON.fog
+            hot: ICON.hot
         };
-        const SEEN_QUIPS_KEY = 'seenQuips';
-        const RECENT_QUIPS = 20;
-        const pickedQuips = new Map();
-        let quips = null;
-        let seenQuips = readSeenQuips();
+
+        // 훈련 도움말은 static/tips.json에 묶음별로 있고, 여기서 상황마다 쓸 묶음을 정한다.
+        const SKY_TIPS = {
+            storm: ['storm'],
+            snow: ['snow'],
+            maybe_snow: ['maybe_snow', 'maybe'],
+            rain: ['rain', 'wet'],
+            maybe_rain: ['maybe_rain', 'maybe', 'wet'],
+            fog: ['fog']
+        };
+        const TEMPERATURE_TIPS = {
+            freezing: ['freezing'],
+            cold: ['very_cold', 'winter'],
+            chilly: ['chilly', 'winter'],
+            warm: ['warm', 'heat'],
+            hot: ['hot', 'heat']
+        };
+        const FAIR_TIPS = {
+            cool: ['cool', 'mild'],
+            perfect: ['mild']
+        };
+        const OUTDOOR_TRAINING = [
+            'pass', 'touch', 'dribble', 'shoot', 'duel', 'defend', 'setpiece',
+            'speed', 'stamina', 'strength', 'vision', 'position', 'record', 'plan'
+        ];
+        const INDOOR_TRAINING = ['home', 'strength'];
+        // 밖에 나가더라도 미끄럽거나 몸에 무리가 가는 훈련은 뺀다.
+        const LIMITED_TRAINING = {
+            rain: ['wet_grass', 'home', 'strength'],
+            fog: ['touch', 'dribble', 'home', 'strength'],
+            cold: ['pass', 'touch', 'dribble', 'home', 'strength'],
+            hot: ['pass', 'touch', 'vision', 'home']
+        };
+        const CARE_TIPS = ['recover', 'food', 'injury', 'gear', 'coaching'];
+        const SEEN_TIPS_KEY = 'seenTips';
+        const RECENT_TIPS = 10;
+        const pickedTips = new Map();
+        let tips = null;
+        let seenTips = readSeenTips();
 
         function isSnowCode(code) { return (code >= 71 && code <= 77) || code === 85 || code === 86; }
         function isRainCode(code) { return (code >= 51 && code <= 67) || (code >= 80 && code <= 82); }
@@ -571,74 +620,153 @@
             return night ? ICON.moon : ICON.sun;
         }
 
-        function weatherMood(weather) {
+        function skyState(weather) {
             const code = weather.weather_code;
-            const temp = weather.temperature;
             const chance = weather.precipitation_probability ?? 0;
             const amount = weather.precipitation ?? 0;
             if (code >= 95) return 'storm';
             if (isSnowCode(code)) return 'snow';
-            if (chance >= 40 && temp <= 1 && !isRainCode(code)) return 'maybe_snow';
+            if (chance >= 40 && weather.temperature <= 1 && !isRainCode(code)) return 'maybe_snow';
             if (chance >= 70 || amount >= 1) return 'rain';
             if (chance >= 40 || isRainCode(code)) return 'maybe_rain';
-            if (temp <= -10) return 'freezing';
-            if (temp <= -5) return 'cold';
-            if (temp >= 30) return 'hot';
             if (code === 45 || code === 48) return 'fog';
-            if (temp <= 3) return 'chilly';
-            if (temp >= 25) return 'warm';
-            if (temp <= 9) return 'cool';
-            return 'perfect';
+            return 'clear';
         }
 
-        function readSeenQuips() {
+        function feelsLike(weather) { return weather.apparent_temperature ?? weather.temperature; }
+
+        // 추위와 더위에 운동을 줄이거나 쉬는 기준은 체감온도로 정해져 있다. 근거는 docs/training-tips.md에 있다.
+        function temperatureState(weather) {
+            const feels = feelsLike(weather);
+            if (feels <= -18) return 'freezing';
+            if (feels <= -9) return 'cold';
+            if (feels <= 3) return 'chilly';
+            if (feels <= 9) return 'cool';
+            if (feels < 25) return 'perfect';
+            if (feels < 30) return 'warm';
+            return 'hot';
+        }
+
+        function weatherState(weather) { return `${skyState(weather)} ${temperatureState(weather)}`; }
+
+        function stateIcon(weather) { return STATE_ICON[skyState(weather)] || STATE_ICON[temperatureState(weather)]; }
+
+        // 밖에서 훈련하면 안 되는 날씨면 그 까닭이 되는 도움말 묶음을 돌려준다.
+        function indoorReasonKeys(weather) {
+            const sky = skyState(weather);
+            if (sky === 'storm' || sky === 'snow') return SKY_TIPS[sky];
+            return temperatureState(weather) === 'freezing' ? TEMPERATURE_TIPS.freezing : null;
+        }
+
+        function timeTipKeys(weather, hour) {
+            if (hour >= 18) return ['evening'];
+            return weather.weather_code <= 2 && feelsLike(weather) > 9 ? ['sun'] : [];
+        }
+
+        // 비와 추위처럼 함께 대비할 것이 둘이면 묶음도 둘이다. 하늘 상태가 먼저다.
+        function weatherTipKeys(weather, hour) {
+            const indoorReason = indoorReasonKeys(weather);
+            if (indoorReason) return [indoorReason];
+            const skyKeys = SKY_TIPS[skyState(weather)] || [];
+            const temperature = temperatureState(weather);
+            const temperatureKeys = TEMPERATURE_TIPS[temperature] || (skyKeys.length ? [] : FAIR_TIPS[temperature]);
+            return [skyKeys, [...temperatureKeys, ...timeTipKeys(weather, hour)]].filter((keys) => keys.length);
+        }
+
+        function trainingTipKeys(weather) {
+            if (indoorReasonKeys(weather)) return INDOOR_TRAINING;
+            return LIMITED_TRAINING[skyState(weather)] || LIMITED_TRAINING[temperatureState(weather)] || OUTDOOR_TRAINING;
+        }
+
+        function needsWarmupTip(weather) {
+            return !indoorReasonKeys(weather) && skyState(weather) !== 'rain' && temperatureState(weather) !== 'hot';
+        }
+
+        function readSeenTips() {
             try {
-                const saved = JSON.parse(localStorage.getItem(SEEN_QUIPS_KEY));
+                const saved = JSON.parse(localStorage.getItem(SEEN_TIPS_KEY));
                 return Array.isArray(saved) ? saved : [];
             } catch (error) {
                 return [];
             }
         }
 
-        function saveSeenQuips() {
+        function saveSeenTips() {
             try {
-                localStorage.setItem(SEEN_QUIPS_KEY, JSON.stringify(seenQuips));
+                localStorage.setItem(SEEN_TIPS_KEY, JSON.stringify(seenTips));
             } catch (error) {
                 // 저장할 수 없는 브라우저에서는 이 화면을 보는 동안만 기억한다.
             }
         }
 
-        // 한 번 나온 한마디는 그 상황의 목록을 다 볼 때까지 다시 고르지 않는다.
-        function pickQuip(all) {
-            let fresh = all.filter((text) => !seenQuips.includes(text));
-            if (!fresh.length) {
-                const recent = seenQuips.slice(-RECENT_QUIPS);
-                seenQuips = seenQuips.filter((text) => recent.includes(text) || !all.includes(text));
-                fresh = all.filter((text) => !recent.includes(text));
+        function tipsIn(key) { return tips[key] ? tips[key].tips : []; }
+
+        function pickOne(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+        // 묶음을 먼저 고르고 그 안에서 하나를 고른다. 한 번 나온 것은 쓸 수 있는 묶음을 다 볼 때까지 다시 고르지 않는다.
+        function pickTip(keys) {
+            const unseen = (key) => tipsIn(key).filter((text) => !seenTips.includes(text));
+            if (!keys.some((key) => unseen(key).length)) {
+                const recent = seenTips.slice(-RECENT_TIPS);
+                const pool = keys.flatMap(tipsIn);
+                seenTips = seenTips.filter((text) => recent.includes(text) || !pool.includes(text));
             }
-            const text = fresh[Math.floor(Math.random() * fresh.length)];
-            seenQuips.push(text);
-            saveSeenQuips();
-            return text;
+            const key = pickOne(keys.filter((item) => unseen(item).length));
+            if (!key) return null;
+            const text = pickOne(unseen(key));
+            seenTips.push(text);
+            saveSeenTips();
+            return { key, label: tips[key].label, text };
         }
 
-        // 자동으로 새로 읽을 때 한마디가 바뀌지 않도록 자리마다 고른 것을 기억한다.
-        function addQuip(container, place, hour, mood) {
-            const all = quips && quips[mood];
-            if (!all) return;
-            const key = `${place} ${currentData.date} ${hour} ${mood}`;
-            if (!pickedQuips.has(key)) pickedQuips.set(key, pickQuip(all));
-            addText(container, 'span', 'quip', `${QUIP_ICON[mood]} ${pickedQuips.get(key)}`);
+        // 자동으로 새로 읽을 때 도움말이 바뀌지 않도록 자리마다 고른 것을 기억한다.
+        function rememberTip(place, hour, weather, pick) {
+            const key = `${place} ${currentData.date} ${hour} ${weatherState(weather)}`;
+            if (!pickedTips.has(key)) pickedTips.set(key, pick());
+            return pickedTips.get(key);
         }
 
-        async function ensureQuips() {
-            if (quips) return;
+        function pickCardTips(weather, hour) {
+            const trainingKeys = trainingTipKeys(weather);
+            const firstTraining = pickTip(trainingKeys);
+            return [
+                ...weatherTipKeys(weather, hour).map((keys) => ({ kind: 'weather', tip: pickTip(keys) })),
+                { kind: 'warmup', tip: needsWarmupTip(weather) ? pickTip(['warmup']) : null },
+                { kind: 'training', tip: firstTraining },
+                { kind: 'training', tip: pickTip(trainingKeys.filter((key) => !firstTraining || key !== firstTraining.key)) },
+                { kind: 'care', tip: pickTip(CARE_TIPS) }
+            ].filter((item) => item.tip);
+        }
+
+        function renderTipCard(hour, weather) {
+            const card = document.getElementById('tip-card');
+            const list = document.getElementById('tip-list');
+            card.hidden = !tips;
+            if (!tips) return;
+            document.getElementById('tip-basis').textContent = `${hour}시 날씨 기준, 다시 보기를 누르면 바뀜`;
+            list.replaceChildren();
+            rememberTip('card', hour, weather, () => pickCardTips(weather, hour)).forEach(({ kind, tip }) => {
+                const item = document.createElement('li');
+                addText(item, 'span', `tip-label ${kind}`, tip.label);
+                addText(item, 'span', '', tip.text);
+                list.appendChild(item);
+            });
+        }
+
+        function addWeatherTip(container, hour, weather) {
+            if (!tips) return;
+            const tip = rememberTip('row', hour, weather, () => pickTip(weatherTipKeys(weather, hour)[0]));
+            if (tip) addText(container, 'span', 'weather-tip', `${stateIcon(weather)} ${tip.text}`);
+        }
+
+        async function ensureTips() {
+            if (tips) return;
             try {
-                const response = await fetch('/static/quips.json', { cache: 'no-cache' });
-                if (!response.ok) throw new Error('quips unavailable');
-                quips = await response.json();
+                const response = await fetch('/static/tips.json', { cache: 'no-cache' });
+                if (!response.ok) throw new Error('tips unavailable');
+                tips = await response.json();
             } catch (error) {
-                // 한마디 없이도 시간표는 보이고, 다음에 새로 읽을 때 다시 시도한다.
+                // 도움말 없이도 시간표는 보이고, 다음에 새로 읽을 때 다시 시도한다.
                 return;
             }
             renderNow();
@@ -646,7 +774,10 @@
         }
 
         function weatherParts(weather, hour) {
-            const parts = [`${weatherIcon(weather, hour)} ${Math.round(weather.temperature)}\u00B0`];
+            const temperature = Math.round(weather.temperature);
+            const feels = Math.round(feelsLike(weather));
+            const parts = [`${weatherIcon(weather, hour)} ${temperature}\u00B0`];
+            if (Math.abs(feels - temperature) >= 2) parts.push(`체감 ${feels}\u00B0`);
             const chance = weather.precipitation_probability ?? 0;
             if (chance > 0) parts.push(`${ICON.umbrella} ${chance}%`);
             if ((weather.precipitation ?? 0) > 0) parts.push(`${ICON.drop} ${weather.precipitation}mm`);
@@ -685,8 +816,8 @@
                 return;
             }
             addText(container, 'span', '', `${hour}시 고양시 ${weatherParts(weather, hour).join('  ')}`);
-            addQuip(container, 'now', hour, weatherMood(weather));
             container.hidden = false;
+            renderTipCard(hour, weather);
         }
 
         function renderTop(hour, items) {
@@ -719,6 +850,7 @@
         function clearTop() {
             document.getElementById('now-top').replaceChildren();
             document.getElementById('now-weather').hidden = true;
+            document.getElementById('tip-card').hidden = true;
             document.getElementById('others-label').hidden = true;
             document.getElementById('now-tags').replaceChildren();
         }
@@ -792,14 +924,13 @@
                 });
             }
 
-            let lastMood = '';
+            let lastState = '';
             for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour += 1) {
                 const isPast = today && hour < currentHour;
                 if (isPast && !showPast) continue;
                 const items = availableAt(fields, hour);
                 const row = document.createElement('div');
                 row.className = 'hour-row';
-                row.tabIndex = -1;
                 if (isPast) row.classList.add('past');
                 if (!items.length) row.classList.add('full');
                 const isNow = today && hour === currentHour;
@@ -825,9 +956,11 @@
                     const line = document.createElement('div');
                     line.className = 'hour-weather';
                     weatherParts(weather, hour).forEach((part) => addText(line, 'span', '', part));
-                    const mood = weatherMood(weather);
-                    if (mood !== lastMood) addQuip(line, 'row', hour, mood);
-                    lastMood = mood;
+                    if (today && !isPast) {
+                        const state = weatherState(weather);
+                        if (state !== lastState) addWeatherTip(line, hour, weather);
+                        lastState = state;
+                    }
                     if ((weather.precipitation_probability ?? 0) >= 40) row.classList.add('rainy');
                     body.appendChild(line);
                 }
@@ -872,7 +1005,7 @@
             });
         }
 
-        function render(shouldFocusCurrentTime) {
+        function render() {
             const metadata = currentData.metadata || {};
             const clock = formatClock(metadata.fetched_at);
             document.getElementById('updated-at').textContent = clock ? `${clock} 기준` : '';
@@ -880,25 +1013,17 @@
             renderNow();
             renderLegend();
             ensureWeather(currentData.date);
-            ensureQuips();
+            ensureTips();
             renderAvailability();
             renderFields();
             message.hidden = true;
             content.hidden = false;
-            if (shouldFocusCurrentTime) window.setTimeout(focusCurrentTime, 50);
         }
 
         function showStale(text) {
             const stale = document.getElementById('stale');
             stale.textContent = text;
             stale.hidden = !text;
-        }
-
-        function focusCurrentTime() {
-            const currentRow = document.querySelector('.hour-row.now');
-            if (!currentRow) return;
-            currentRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            currentRow.focus({ preventScroll: true });
         }
 
         function scrollToField(fieldName) {
@@ -998,9 +1123,8 @@
                     error.canRetry = response.status >= 500;
                     throw error;
                 }
-                const shouldFocusCurrentTime = content.hidden;
                 currentData = await response.json();
-                render(shouldFocusCurrentTime && isViewingToday());
+                render();
                 loadAvailableDates();
                 resetRetry();
             } catch (error) {
@@ -1019,7 +1143,7 @@
         }
 
         refreshButton.addEventListener('click', () => {
-            pickedQuips.clear();
+            pickedTips.clear();
             resetRetry();
             loadData(true);
         });

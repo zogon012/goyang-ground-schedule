@@ -11,6 +11,7 @@ SAMPLE_BODY = {
     "hourly": {
         "time": ["2026-12-18T07:00", "2026-12-18T08:00"],
         "temperature_2m": [-3.9, -2.5],
+        "apparent_temperature": [-8.1, -6.4],
         "precipitation_probability": [0, 40],
         "precipitation": [0.0, 0.3],
         "weather_code": [0, 61],
@@ -47,6 +48,7 @@ def test_weather_service_parses_hourly_and_caches(monkeypatch) -> None:
     assert calls[0]["start_date"] == "2026-12-18"
     assert first["hours"]["8"] == {
         "temperature": -2.5,
+        "apparent_temperature": -6.4,
         "precipitation_probability": 40,
         "precipitation": 0.3,
         "weather_code": 61,
